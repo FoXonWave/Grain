@@ -35,9 +35,9 @@ final class WallpaperRenderer: Sendable {
 
         var errorDescription: String? {
             switch self {
-            case .metalUnavailable: "Не удалось запустить Metal."
-            case .renderFailed: "Не удалось создать изображение."
-            case .pngFailed: "Не удалось записать PNG."
+            case .metalUnavailable: tr("metalError")
+            case .renderFailed: tr("renderError")
+            case .pngFailed: tr("pngError")
             }
         }
     }

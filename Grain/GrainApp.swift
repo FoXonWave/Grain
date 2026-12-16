@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 
 @main
 struct GrainApp: App {
+    @AppStorage("language") private var language = Language.en
     @State private var desktop = DesktopWallpaper()
     @AppStorage("automatic") private var automatic = false
     @State private var wallpaper: Wallpaper = Studio.restore("wallpaperJSON", legacy: "currentWallpaper") ?? Wallpaper.presets[0].wallpaper
@@ -26,6 +27,8 @@ struct GrainApp: App {
             MainView(desktop: desktop, automatic: $automatic, wallpaper: $wallpaper, favorites: $favorites,
                      rotation: $rotation, selecting: $selecting, randomOrder: $randomOrder, onLock: $onLock, minutes: $minutes, source: source)
                 .frame(minWidth: 900, minHeight: 680)
+                .environment(\.locale, Locale(identifier: language.rawValue))
+                .id(language)
                 .preferredColorScheme(.dark)
         }
         .windowStyle(.hiddenTitleBar)
@@ -35,17 +38,17 @@ struct GrainApp: App {
         }
         .onChange(of: wallpaper) { _, value in Studio.save(value, key: "wallpaperJSON") }
         .commands {
-            CommandMenu("Обои") { hideButton }
+            CommandMenu(tr("wallpapers")) { hideButton }
         }
 
         MenuBarExtra("Grain", systemImage: "g.circle.fill") {
-            Button("Открыть Grain") {
+            Button(tr("open")) {
                 openWindow(id: "main")
                 NSApp.activate(ignoringOtherApps: true)
             }
             hideButton
             Divider()
-            Button("Выйти из Grain") { NSApp.terminate(nil) }
+            Button(tr("quit")) { NSApp.terminate(nil) }
         }
     }
 
@@ -69,7 +72,7 @@ struct GrainApp: App {
     }
 
     private var hideButton: some View {
-        Button("Скрыть обои Grain") {
+        Button(tr("hide")) {
             automatic = false
             rotation = false
             desktop.stop(restoreSystemWallpaper: true)
@@ -216,7 +219,7 @@ private struct MainView: View {
                                  speed: speed, fps: fps, clock: clock)
                 Studio.line.frame(width: 1)
                 VStack(spacing: 0) {
-                    segments(["Редактор", "Пресет", "Избранное"], selection: $tab)
+                    segments([tr("editor"), tr("preset"), tr("favorites")], selection: $tab)
                         .padding(.horizontal, 15).padding(.vertical, 16)
                     rule
                     switch tab {
@@ -256,9 +259,9 @@ private struct MainView: View {
         .onChange(of: desktop.error) { _, message in
             if let message { automatic = false; error = message; status = "" }
         }
-        .alert("Не удалось выполнить действие", isPresented: Binding(
+        .alert(tr("failure"), isPresented: Binding(
             get: { error != nil }, set: { if !$0 { error = nil } }
-        )) { Button("OK") {} } message: { Text(error ?? "") }
+        )) { Button(tr("ok")) {} } message: { Text(error ?? "") }
     }
 
     private var rule: some View { Studio.line.frame(height: 1) }
@@ -266,28 +269,29 @@ private struct MainView: View {
     private var header: some View {
         HStack(spacing: 10) {
             Text("Grain").font(.system(size: 25, weight: .bold, design: .serif))
-            Text("Редактор обоев")
+            Text(tr("subtitle"))
                 .font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
             Spacer()
+            LanguageMenu()
             Button {
                 name = wallpaper.suggestedName
                 naming = true
             } label: {
                 Image(systemName: favorites.contains { $0.wallpaper == wallpaper } ? "heart.fill" : "heart")
             }
-            .help("Добавить в избранное")
-            .accessibilityLabel("Добавить в избранное")
-            .alert("Добавить в избранное", isPresented: $naming) {
-                TextField("Название", text: $name)
-                Button("Отмена", role: .cancel) {}
-                Button("Добавить") {
+            .help(tr("favorite"))
+            .accessibilityLabel(tr("favorite"))
+            .alert(tr("favorite"), isPresented: $naming) {
+                TextField(tr("name"), text: $name)
+                Button(tr("cancel"), role: .cancel) {}
+                Button(tr("add")) {
                     favorites.insert(Favorite(name: name.trimmingCharacters(in: .whitespacesAndNewlines), wallpaper: wallpaper), at: 0)
                     Studio.save(favorites, key: "favoritesJSON")
-                    status = "В избранном"
+                    status = tr("savedFavorite")
                 }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             Studio.line.frame(width: 1, height: 20).padding(.horizontal, 3)
-            segments(["Параметры", "Цвет", "Оба"], selection: $generation)
+            segments([tr("parameters"), tr("color"), tr("both")], selection: $generation)
             Button {
                 switch generation {
                 case 0: editable.wrappedValue.randomizeParameters()
@@ -298,8 +302,8 @@ private struct MainView: View {
                 Image(systemName: "dice").font(.system(size: 16))
             }
             .buttonStyle(StudioButton(primary: true))
-            .accessibilityLabel("Сгенерировать")
-            .help("Сгенерировать")
+            .accessibilityLabel(tr("generate"))
+            .help(tr("generate"))
         }
         .padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 14)
     }
@@ -342,7 +346,7 @@ private struct MainView: View {
                         timePreset = true
                         syncTime()
                     }
-                    WallpaperCard(name: "Акцент macOS", wallpaper: systemPreset, selected: !timePreset && systemPreset == wallpaper) {
+                    WallpaperCard(name: tr("accent"), wallpaper: systemPreset, selected: !timePreset && systemPreset == wallpaper) {
                         choose(systemPreset)
                     }
                 }
@@ -360,52 +364,52 @@ private struct MainView: View {
     }
 
     private var duration: String {
-        if minutes < 60 { return "\(minutes) мин" }
-        return minutes % 60 == 0 ? "\(minutes / 60) ч" : "\(minutes / 60) ч \(minutes % 60) мин"
+        if minutes < 60 { return tr("minutesValue", minutes) }
+        return minutes % 60 == 0 ? tr("hoursValue", minutes / 60) : tr("duration", minutes / 60, minutes % 60)
     }
 
     private var favoritesPanel: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 15) {
-                Toggle("Автоматическая смена", isOn: $rotation)
+                Toggle(tr("rotation"), isOn: $rotation)
                     .toggleStyle(.switch).controlSize(.small).font(.headline)
                     .disabled(favorites.isEmpty)
                     .onChange(of: rotation) { _, enabled in if enabled { timePreset = false } }
                 if rotation {
-                    Picker("Порядок смены", selection: $randomOrder) {
-                        Text("По порядку").tag(false)
-                        Text("Случайно").tag(true)
+                    Picker(tr("order"), selection: $randomOrder) {
+                        Text(tr("sequential")).tag(false)
+                        Text(tr("random")).tag(true)
                     }.pickerStyle(.segmented).labelsHidden()
-                    Text("Частота смены").font(.subheadline)
-                    Picker("Частота смены", selection: $onLock) {
-                        Text("При каждой блокировке экрана").tag(true)
-                        Text("По времени").tag(false)
+                    Text(tr("frequency")).font(.subheadline)
+                    Picker(tr("frequency"), selection: $onLock) {
+                        Text(tr("lock")).tag(true)
+                        Text(tr("timer")).tag(false)
                     }.labelsHidden().frame(maxWidth: .infinity)
                     if !onLock {
                         HStack {
-                            Text("Интервал")
+                            Text(tr("interval"))
                             Spacer()
                             Text(duration).monospacedDigit().foregroundStyle(.tint)
                         }
                         HStack {
-                            Slider(value: integer($minutes), in: 1...1440) { Text("Интервал в минутах") }
+                            Slider(value: integer($minutes), in: 1...1440) { Text(tr("intervalMinutes")) }
                                 .labelsHidden().accessibilityValue(duration)
-                            Stepper("Минуты", value: $minutes, in: 1...1440).labelsHidden()
+                            Stepper(tr("minutes"), value: $minutes, in: 1...1440).labelsHidden()
                         }
                     }
-                    Text("Обои будут меняться на рабочем столе, даже если «Авто» выключено.")
+                    Text(tr("rotationHint"))
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 if !favorites.isEmpty {
-                    Toggle("Выбрать для смены", isOn: $selecting).toggleStyle(.checkbox)
+                    Toggle(tr("select"), isOn: $selecting).toggleStyle(.checkbox)
                     if selecting && !favorites.contains(where: { $0.participates == true }) {
-                        Text("Смена приостановлена. Выберите обои.").font(.caption).foregroundStyle(.secondary)
+                        Text(tr("paused")).font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 rule
                 if favorites.isEmpty {
-                    ContentUnavailableView("Здесь пока пусто", systemImage: "heart",
-                        description: Text("Нажмите на сердце вверху, чтобы сохранить обои."))
+                    ContentUnavailableView(tr("empty"), systemImage: "heart",
+                        description: Text(tr("emptyHint")))
                 } else {
                     LazyVGrid(columns: columns, spacing: 12) {
                         ForEach(favorites) { item in
@@ -430,7 +434,7 @@ private struct MainView: View {
                                 }
                             }
                             .contextMenu {
-                                Button("Удалить из избранного", role: .destructive) {
+                                Button(tr("removeFavorite"), role: .destructive) {
                                     favorites.removeAll { $0.id == item.id }
                                     if favorites.isEmpty { rotation = false }
                                     Studio.save(favorites, key: "favoritesJSON")
@@ -453,35 +457,35 @@ private struct MainView: View {
             VStack(alignment: .leading, spacing: 20) {
                 palette
                 rule
-                Toggle("Расширенные настройки", isOn: $advanced)
+                Toggle(tr("advanced"), isOn: $advanced)
                     .toggleStyle(.switch).controlSize(.small).font(.subheadline)
                 VStack(spacing: 11) {
-                    sectionTitle("Фактура")
-                    sliderRow("Хаос", editable.chaos, 0...1)
-                    sliderRow("Зерно", editable.grain, 0...1)
+                    sectionTitle(tr("texture"))
+                    sliderRow(tr("chaos"), editable.chaos, 0...1)
+                    sliderRow(tr("grain"), editable.grain, 0...1)
                     if advanced {
-                        sliderRow("Размер зерна", editable.grainSize, Wallpaper.grainSizeRange, step: 0.05, units: " px", mult: 1)
-                        sliderRow("Плотность", editable.grainDensity, 0...1, step: 0.001)
-                        sliderRow("Разброс", editable.grainVariance, 0...1)
+                        sliderRow(tr("grainSize"), editable.grainSize, Wallpaper.grainSizeRange, step: 0.05, units: " px", mult: 1)
+                        sliderRow(tr("density"), editable.grainDensity, 0...1, step: 0.001)
+                        sliderRow(tr("variance"), editable.grainVariance, 0...1)
                         rule
-                        sectionTitle("Уровни зерна")
-                        sliderRow("Тёмные тона", editable.grainLevelBlack, 0...0.85)
-                        sliderRow("Гамма", editable.grainLevelGamma, 0.2...3, step: 0.05, units: "×", mult: 1)
-                        sliderRow("Светлые тона", editable.grainLevelWhite, 0.1...1)
+                        sectionTitle(tr("levels"))
+                        sliderRow(tr("shadows"), editable.grainLevelBlack, 0...0.85)
+                        sliderRow(tr("gamma"), editable.grainLevelGamma, 0.2...3, step: 0.05, units: "×", mult: 1)
+                        sliderRow(tr("highlights"), editable.grainLevelWhite, 0.1...1)
                     }
                 }
                 rule
                 VStack(spacing: 8) {
-                    sectionTitle("Композиция")
+                    sectionTitle(tr("layout"))
                     HStack {
-                        NumericField(title: "Номер композиции", value: editable.seed, range: 1...99_998)
+                        NumericField(title: tr("seed"), value: editable.seed, range: 1...99_998)
                             .frame(width: 76)
                         Button { editable.wrappedValue.shuffle() } label: {
-                            Label("Перемешать", systemImage: "shuffle").frame(maxWidth: .infinity)
+                            Label(tr("shuffle"), systemImage: "shuffle").frame(maxWidth: .infinity)
                         }
                     }
                     if advanced {
-                        Slider(value: integer(editable.seed), in: 1...99_998) { Text("Композиция") }.labelsHidden()
+                        Slider(value: integer(editable.seed), in: 1...99_998) { Text(tr("layout")) }.labelsHidden()
                     }
                 }
             }
@@ -496,12 +500,12 @@ private struct MainView: View {
     private var timeControls: some View {
         VStack(spacing: 10) {
             HStack {
-                Toggle("Автоматическое время", isOn: $timeAuto)
+                Toggle(tr("systemTime"), isOn: $timeAuto)
                 Spacer()
-                Button("Выкл.") { timePreset = false }.help("Отключить Time и оставить текущие цвета")
+                Button(tr("off")) { timePreset = false }.help(tr("disableTime"))
             }
-            if !timeAuto { sliderRow("Час", integer($timeHour), 0...23, step: 1, units: "", mult: 1) }
-            sliderRow("Сдвиг по часу", integer($timeShift), -12...12, step: 1, units: " ч", mult: 1)
+            if !timeAuto { sliderRow(tr("hour"), integer($timeHour), 0...23, step: 1, units: "", mult: 1) }
+            sliderRow(tr("offset"), integer($timeShift), -12...12, step: 1, units: tr("hoursUnit"), mult: 1)
             Text("\(Wallpaper.timePhaseName(forHour: effectiveHour)) · \(effectiveHour):00").foregroundStyle(.secondary)
         }.font(.system(size: 12))
     }
@@ -509,26 +513,26 @@ private struct MainView: View {
     private var palette: some View {
         VStack(spacing: 8) {
             HStack(spacing: 10) {
-                sectionTitle("Палитра")
-                tool("circle.hexagongrid", "Автопалитра") { wheel.toggle() }
+                sectionTitle(tr("palette"))
+                tool("circle.hexagongrid", tr("wheel")) { wheel.toggle() }
                     .popover(isPresented: $wheel) {
                         VStack(spacing: 16) {
-                            Text("Автопалитра").font(.headline)
+                            Text(tr("wheel")).font(.headline)
                             AutoPaletteWheel(hue1: $hue1, saturation1: $sat1, hue2: $hue2, saturation2: $sat2,
                                              light1: $light1, light2: $light2, onChange: generatePalette)
-                            Button("Создать палитру", action: generatePalette)
+                            Button(tr("create"), action: generatePalette)
                         }.padding(20).tint(accent)
                     }
-                tool("square.and.arrow.down", "Импорт палитры") { importing = true; invalid = false }
+                tool("square.and.arrow.down", tr("importPalette")) { importing = true; invalid = false }
                     .popover(isPresented: $importing) {
                         VStack(alignment: .leading, spacing: 12) {
-                            Text("Ссылка Coolors или 2-6 HEX-цветов").font(.headline)
+                            Text(tr("importHint")).font(.headline)
                             TextField("#ED625D, #42B6C6", text: $input).studioField().onSubmit(importColors)
-                            if invalid { Text("Проверьте количество и формат цветов").foregroundStyle(.red) }
-                            Button("Импортировать", action: importColors)
+                            if invalid { Text(tr("invalid")).foregroundStyle(.red) }
+                            Button(tr("import"), action: importColors)
                         }.padding(16).frame(width: 300).tint(accent)
                     }
-                tool("plus", "Добавить цвет") {
+                tool("plus", tr("addColor")) {
                     editable.colors.wrappedValue.append(PaletteColor(UInt32.random(in: 0...0xFFFFFF)))
                 }.disabled(wallpaper.colors.count >= 6)
             }
@@ -543,8 +547,8 @@ private struct MainView: View {
                     editable.wrappedValue.colors.removeAll { $0.id == color.id }
                 }
                 .contextMenu {
-                    Button("Переместить выше") { editable.wrappedValue.colors.swapAt(index, index - 1) }.disabled(index == 0)
-                    Button("Переместить ниже") { editable.wrappedValue.colors.swapAt(index, index + 1) }
+                    Button(tr("up")) { editable.wrappedValue.colors.swapAt(index, index - 1) }.disabled(index == 0)
+                    Button(tr("down")) { editable.wrappedValue.colors.swapAt(index, index + 1) }
                         .disabled(index == wallpaper.colors.count - 1)
                 }
             }
@@ -573,36 +577,36 @@ private struct MainView: View {
     private var footer: some View {
         HStack(spacing: 9) {
             Button(action: save) {
-                Label(exporting ? "Сохранение…" : "Сохранить PNG", systemImage: "arrow.down.to.line")
+                Label(exporting ? tr("saving") : tr("save"), systemImage: "arrow.down.to.line")
             }.buttonStyle(StudioButton(primary: true)).disabled(exporting)
                 .keyboardShortcut("s")
             SizeMenu(size: $size)
-            NumericField(title: "Ширина", value: $size.width, range: 1...8192).frame(width: 58)
+            NumericField(title: tr("width"), value: $size.width, range: 1...8192).frame(width: 58)
             Text("×").foregroundStyle(.secondary)
-            NumericField(title: "Высота", value: $size.height, range: 1...8192).frame(width: 58)
+            NumericField(title: tr("height"), value: $size.height, range: 1...8192).frame(width: 58)
             Text("px").foregroundStyle(.secondary)
             Spacer(minLength: 0)
             Text(status).font(.caption).foregroundStyle(.secondary).lineLimit(1).layoutPriority(-1)
             Button { motion = true } label: {
-                Label(animated ? "Динамичная" : "Статичная", systemImage: animated ? "waveform" : "photo")
+                Label(animated ? tr("dynamic") : tr("static"), systemImage: animated ? "waveform" : "photo")
             }.popover(isPresented: $motion) {
                 VStack(spacing: 14) {
-                    Toggle("Динамичные обои", isOn: $animated).toggleStyle(.switch)
-                    sliderRow("Скорость анимации", $speed, 0.2...3, step: 0.1, units: "×", mult: 1)
-                    sliderRow("Частота кадров", $fps, 1...120, step: 1, units: " FPS", mult: 1)
+                    Toggle(tr("motion"), isOn: $animated).toggleStyle(.switch)
+                    sliderRow(tr("speed"), $speed, 0.2...3, step: 0.1, units: "×", mult: 1)
+                    sliderRow(tr("fps"), $fps, 1...120, step: 1, units: " FPS", mult: 1)
                 }.padding(18).frame(width: 275).tint(accent)
             }
-            Toggle("Авто", isOn: $automatic).toggleStyle(.switch).controlSize(.small)
-                .help("Сразу применять изменения к рабочему столу")
+            Toggle(tr("auto"), isOn: $automatic).toggleStyle(.switch).controlSize(.small)
+                .help(tr("autoHint"))
             Button(action: apply) {
-                Label("Применить", systemImage: "desktopcomputer")
+                Label(tr("apply"), systemImage: "desktopcomputer")
             }.disabled(automatic || desktop.isStarting)
         }
         .padding(.horizontal, 22).frame(height: 60)
     }
 
     private func apply() {
-        guard let screen = NSScreen.main else { error = "Экран недоступен"; automatic = false; return }
+        guard let screen = NSScreen.main else { error = tr("noScreen"); automatic = false; return }
         do {
             desktop.speed = speed
             desktop.fps = fps
@@ -611,7 +615,7 @@ private struct MainView: View {
             } else {
                 try desktop.play(wallpaper, animated: animated, on: screen, at: animated ? clock.phase : 0)
             }
-            status = automatic ? "" : "Применено"
+            status = automatic ? "" : tr("applied")
         } catch {
             automatic = false
             self.error = error.localizedDescription
@@ -633,7 +637,7 @@ private struct MainView: View {
                 defer { exporting = false }
                 do {
                     try await WallpaperRenderer.shared.value.writePNG(snapshot, size: dimensions, to: url, time: time)
-                    status = "PNG сохранён"
+                    status = tr("saved")
                 } catch { self.error = error.localizedDescription }
             }
         }
@@ -649,30 +653,30 @@ private struct SizeMenu: View {
         let options: [(name: String, width: Int, height: Int)]
     }
 
-    private static let groups = [
-        Group(name: "Landscape 16:9", icon: "display", options: [
+    private var groups: [Group] { [
+        Group(name: tr("landscape"), icon: "display", options: [
             ("720p", 1280, 720), ("1080p", 1920, 1080), ("QHD", 2560, 1440),
             ("4K", 3840, 2160), ("8K", 7680, 4320)
         ]),
-        Group(name: "Portrait", icon: "iphone", options: [
-            ("iPhone 18 (ориентир)", 1206, 2622), ("iPhone 18 Pro", 1206, 2622),
+        Group(name: tr("portrait"), icon: "iphone", options: [
+            (tr("phone"), 1206, 2622), ("iPhone 18 Pro", 1206, 2622),
             ("iPhone 18 Pro Max", 1320, 2868), ("Full HD", 1080, 1920)
         ]),
-        Group(name: "Wide", icon: "rectangle.ratio.16.to.9", options: [
+        Group(name: tr("wide"), icon: "rectangle.ratio.16.to.9", options: [
             ("16:10", 1920, 1200), ("16:10 QHD+", 2560, 1600), ("16:10 Retina", 2880, 1800),
             ("16:10 UHD+", 3840, 2400), ("UltraWide", 2560, 1080), ("UWQHD", 3440, 1440),
             ("UWQHD+", 3840, 1600), ("5K2K", 5120, 2160), ("32:9", 3840, 1080), ("Dual QHD", 5120, 1440)
         ]),
-        Group(name: "Other", icon: "square.on.square", options: [
+        Group(name: tr("other"), icon: "square.on.square", options: [
             ("1:1", 2048, 2048), ("4:3", 2048, 1536), ("3:2", 3000, 2000),
             ("iPad", 1640, 2360), ("iPad Pro 11″", 1668, 2420), ("iPad Air 11″", 1640, 2360),
             ("iPad Pro 13″", 2064, 2752), ("iPad Air 13″", 2048, 2732)
         ])
-    ]
+    ] }
 
     var body: some View {
         Menu {
-            ForEach(Self.groups, id: \.name) { group in
+            ForEach(groups, id: \.name) { group in
                 Menu {
                     ForEach(group.options, id: \.name) { option in
                         let dimensions = PixelSize(width: option.width, height: option.height)
@@ -685,10 +689,10 @@ private struct SizeMenu: View {
             }
             Divider()
             Button { size = PixelSize(width: size.height, height: size.width) } label: {
-                Label("Поменять местами", systemImage: "arrow.left.arrow.right")
+                Label(tr("swap"), systemImage: "arrow.left.arrow.right")
             }
         } label: {
-            Label("Размер", systemImage: "rectangle.split.2x1")
+            Label(tr("size"), systemImage: "rectangle.split.2x1")
         }.menuStyle(.borderlessButton).fixedSize().foregroundStyle(.tint)
     }
 }
@@ -823,14 +827,14 @@ private struct AutoPaletteWheel: View {
                         HStack {
                             Circle().fill(colors[i * 2 - 1].color).frame(width: 14, height: 14)
                                 .overlay { Circle().strokeBorder(.white.opacity(0.35)) }
-                            Text("Точка \(i)")
+                            Text(tr("point", i))
                         }.frame(maxWidth: .infinity).padding(.vertical, 6)
                             .background(.tint.opacity(selected == i ? 0.18 : 0), in: .rect(cornerRadius: 6))
                     }.buttonStyle(.plain)
                 }
             }
-            sliderRow("Насыщенность", selected == 1 ? $saturation1 : $saturation2, 0...1)
-            sliderRow("Яркость", selected == 1 ? $light1 : $light2, 0...1)
+            sliderRow(tr("saturation"), selected == 1 ? $saturation1 : $saturation2, 0...1)
+            sliderRow(tr("brightness"), selected == 1 ? $light1 : $light2, 0...1)
         }
         .frame(width: 238)
         .onAppear { markers = colors }
@@ -862,7 +866,7 @@ private struct AutoPaletteWheel: View {
         .frame(width: diameter, height: diameter)
         .coordinateSpace(name: "autoPaletteWheel")
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Авто палитра: цветовое колесо с двумя точками")
+        .accessibilityLabel(tr("wheelHint"))
     }
 
     private var wheelColors: [Color] {
@@ -889,8 +893,8 @@ private struct AutoPaletteWheel: View {
                     activePoint = nil
                     settle()
                 })
-            .accessibilityLabel("Точка \(index) палитры")
-            .accessibilityValue("Тон \(Int((hue * 360).rounded()))°, насыщенность \(Int((saturation * 100).rounded()))%")
+            .accessibilityLabel(tr("anchor", index))
+            .accessibilityValue(tr("hs", Int((hue * 360).rounded()), Int((saturation * 100).rounded())))
     }
 
     private func position(hue: Double, saturation: Double) -> CGPoint {
@@ -931,7 +935,7 @@ private struct AutoPaletteWheel: View {
             .shadow(radius: 2)
             .position(x: position.x, y: position.y)
             .allowsHitTesting(false)
-            .accessibilityLabel("Палитра цвет \(index)")
+            .accessibilityLabel(tr("swatch", index))
     }
 }
 
@@ -958,8 +962,8 @@ private struct PaletteRow: View {
                     .padding(3).background(.white.opacity(0.09), in: Capsule())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Цвет \(index + 1)")
-            .help("Настроить тон, насыщенность и светлоту")
+            .accessibilityLabel(tr("colorNumber", index + 1))
+            .help(tr("editColor"))
             .popover(isPresented: $showingHSL, arrowEdge: .leading) {
                 HSLColorEditor(color: $color).buttonStyle(.automatic)
             }
@@ -967,7 +971,7 @@ private struct PaletteRow: View {
             TextField("HEX", text: $hex)
                 .studioField()
                 .focused($focused)
-                .accessibilityLabel("HEX цвета \(index + 1)")
+                .accessibilityLabel(tr("hex", index + 1))
                 .onSubmit(commit)
                 .onChange(of: focused) { _, active in if !active { commit() } }
 
@@ -977,8 +981,8 @@ private struct PaletteRow: View {
             }
             .buttonStyle(.borderless)
             .disabled(!canRemove)
-            .help("Удалить цвет")
-            .accessibilityLabel("Удалить цвет \(index + 1)")
+            .help(tr("removeColor"))
+            .accessibilityLabel(tr("removeNumber", index + 1))
         }
         .onChange(of: color, initial: true) { _, value in hex = value.hex }
     }

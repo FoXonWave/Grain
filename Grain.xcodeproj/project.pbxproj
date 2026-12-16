@@ -2,6 +2,16 @@
 	archiveVersion = 1;
 	objectVersion = 56;
 	objects = {
+		B00000000000000000000010 = {isa = PBXBuildFile; fileRef = B00000000000000000000009; };
+		B00000000000000000000009 = {isa = PBXVariantGroup; children = (B00000000000000000000007, B00000000000000000000008); name = Localizable.strings; sourceTree = "<group>"; };
+		B00000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
+		B00000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		B00000000000000000000006 = {isa = PBXBuildFile; fileRef = B00000000000000000000005; };
+		B00000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = image.svg; path = ru.svg; sourceTree = "<group>"; };
+		B00000000000000000000004 = {isa = PBXBuildFile; fileRef = B00000000000000000000003; };
+		B00000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = image.svg; path = en.svg; sourceTree = "<group>"; };
+		B00000000000000000000002 = {isa = PBXBuildFile; fileRef = B00000000000000000000001; };
+		B00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		A00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrainApp.swift; sourceTree = "<group>"; };
 		A00000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wallpaper.swift; sourceTree = "<group>"; };
 		A00000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallpaperRenderer.swift; sourceTree = "<group>"; };
@@ -12,11 +22,11 @@
 		A00000000000000000000008 = {isa = PBXBuildFile; fileRef = A00000000000000000000003; };
 		A00000000000000000000009 = {isa = PBXBuildFile; fileRef = A00000000000000000000004; };
 		A0000000000000000000000A = {isa = PBXGroup; children = (A0000000000000000000000B, A0000000000000000000000C, A00000000000000000000016); sourceTree = "<group>"; };
-		A0000000000000000000000B = {isa = PBXGroup; children = (A00000000000000000000001, A00000000000000000000002, A00000000000000000000003, A00000000000000000000004, A00000000000000000000019, A0000000000000000000001B, A0000000000000000000001D, A0000000000000000000001F); path = Grain; sourceTree = "<group>"; };
+		A0000000000000000000000B = {isa = PBXGroup; children = (A00000000000000000000001, A00000000000000000000002, A00000000000000000000003, A00000000000000000000004, A00000000000000000000019, A0000000000000000000001B, A0000000000000000000001D, A0000000000000000000001F, B00000000000000000000001, B00000000000000000000003, B00000000000000000000005, B00000000000000000000009); path = Grain; sourceTree = "<group>"; };
 		A0000000000000000000000C = {isa = PBXGroup; children = (A00000000000000000000005); name = Products; sourceTree = "<group>"; };
-		A0000000000000000000000D = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000006, A00000000000000000000007, A00000000000000000000008, A0000000000000000000001A, A0000000000000000000001E, A00000000000000000000020); runOnlyForDeploymentPostprocessing = 0; };
+		A0000000000000000000000D = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000006, A00000000000000000000007, A00000000000000000000008, A0000000000000000000001A, A0000000000000000000001E, A00000000000000000000020, B00000000000000000000002); runOnlyForDeploymentPostprocessing = 0; };
 		A0000000000000000000000E = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000000012; buildPhases = (A0000000000000000000000D, A00000000000000000000017); buildRules = (); dependencies = (); name = Grain; productName = Grain; productReference = A00000000000000000000005; productType = "com.apple.product-type.application"; };
-		A0000000000000000000000F = {isa = PBXProject; attributes = {LastUpgradeCheck = 2720; }; buildConfigurationList = A00000000000000000000010; compatibilityVersion = "Xcode 14.0"; developmentRegion = ru; hasScannedForEncodings = 0; knownRegions = (ru, Base); mainGroup = A0000000000000000000000A; productRefGroup = A0000000000000000000000C; projectDirPath = ""; projectRoot = ""; targets = (A0000000000000000000000E); };
+		A0000000000000000000000F = {isa = PBXProject; attributes = {LastUpgradeCheck = 2720; }; buildConfigurationList = A00000000000000000000010; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, ru, Base); mainGroup = A0000000000000000000000A; productRefGroup = A0000000000000000000000C; projectDirPath = ""; projectRoot = ""; targets = (A0000000000000000000000E); };
 		A00000000000000000000010 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000011, A00000000000000000000013); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		A00000000000000000000011 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {MACOSX_DEPLOYMENT_TARGET = 15.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; ALWAYS_SEARCH_USER_PATHS = NO; }; };
 		A00000000000000000000012 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000014, A00000000000000000000015); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
@@ -24,7 +34,7 @@
 		A00000000000000000000014 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_IDENTITY = "-"; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = com.foxonwave.grain; PRODUCT_NAME = "$(TARGET_NAME)"; MARKETING_VERSION = 1.0; CURRENT_PROJECT_VERSION = 1; }; };
 		A00000000000000000000015 = {isa = XCBuildConfiguration; name = Release; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_IDENTITY = "-"; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = com.foxonwave.grain; PRODUCT_NAME = "$(TARGET_NAME)"; MARKETING_VERSION = 1.0; CURRENT_PROJECT_VERSION = 1; }; };
 		A00000000000000000000016 = {isa = PBXFileReference; lastKnownFileType = text; path = "LICENSE-Omarchy.txt"; sourceTree = "<group>"; };
-		A00000000000000000000017 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000018, A00000000000000000000009, A0000000000000000000001C); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000017 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000018, A00000000000000000000009, A0000000000000000000001C, B00000000000000000000004, B00000000000000000000006, B00000000000000000000010); runOnlyForDeploymentPostprocessing = 0; };
 		A00000000000000000000018 = {isa = PBXBuildFile; fileRef = A00000000000000000000016; };
 		A00000000000000000000019 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallpaperLibrary.swift; sourceTree = "<group>"; };
 		A0000000000000000000001A = {isa = PBXBuildFile; fileRef = A00000000000000000000019; };

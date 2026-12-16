@@ -94,12 +94,12 @@ struct HSLColorEditor: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            slider("Тон", keyPath: \.hue, units: "°", multiplier: 360,
+            slider(tr("hue"), keyPath: \.hue, units: "°", multiplier: 360,
                    stops: (0...6).map { HSL(hue: Double($0) / 6, saturation: 1, lightness: 0.5).color.color })
-            slider("Насыщенность", keyPath: \.saturation, stops: colors(along: \.saturation))
-            slider("Светлота", keyPath: \.lightness, stops: colors(along: \.lightness))
+            slider(tr("saturation"), keyPath: \.saturation, stops: colors(along: \.saturation))
+            slider(tr("lightness"), keyPath: \.lightness, stops: colors(along: \.lightness))
             Divider()
-            ColorPicker("Системная палитра", selection: Binding(
+            ColorPicker(tr("picker"), selection: Binding(
                 get: { color.color },
                 set: { if let selection = PaletteColor(color: $0) { color = selection } }
             ), supportsOpacity: false)

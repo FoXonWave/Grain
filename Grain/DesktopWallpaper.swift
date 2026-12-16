@@ -290,5 +290,5 @@ private final class DesktopWindow: NSWindow {
 private enum PlaybackError: LocalizedError {
     case screenUnavailable
 
-    var errorDescription: String? { "Экран для обоев недоступен." }
+    var errorDescription: String? { tr("displayError") }
 }
