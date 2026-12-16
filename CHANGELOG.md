@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1]
+
+- Restored a separate, compact editor header below the macOS window controls. The appearance and language buttons now fit even at the minimum window width.
+- Fixed manual hour selection in Time. Turning off Automatic time hides Hour offset and uses the selected hour directly. Switching back restores the saved offset.
+- Added a drag-and-drop disk image. Open Grain.dmg and drag Grain to Applications.
+- Added support for signed DMG updates in the built-in updater. When upgrading from v1.0, quit Grain and replace the old copy manually this once.
+
 ## [1.0]
 
 Grain is a native wallpaper editor for macOS 15 and later. Create a textured gradient, preview it at your chosen aspect ratio and use it as a static or animated desktop background.
