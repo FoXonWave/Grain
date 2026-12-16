@@ -245,6 +245,24 @@ struct Wallpaper: Equatable, Codable, Sendable {
         return dayPhases.last { $0.hour <= index }?.name ?? "Midnight"
     }
 
+    var suggestedName: String {
+        let families = ["Coral", "Amber", "Honey", "Lime", "Fern", "Jade",
+                        "Teal", "Azure", "Indigo", "Violet", "Orchid", "Rose"]
+        let ranked = colors.map(\.hsl).sorted { $0.chroma > $1.chroma }
+        guard let first = ranked.first else { return Date.now.formatted(date: .numeric, time: .omitted) }
+        let light = ranked.map(\.lightness).reduce(0, +) / Double(ranked.count)
+        let mood = light < 0.32 ? "Night" : light > 0.68 ? "Mist" : "Drift"
+        guard first.chroma > 0.06 else { return "Silver " + mood }
+        func family(_ color: HSL) -> String {
+            families[Int((color.hue * 12).rounded()) % families.count]
+        }
+        let primary = family(first)
+        if let second = ranked.first(where: { $0.chroma > 0.12 && family($0) != primary }) {
+            return primary + " & " + family(second)
+        }
+        return primary + " " + mood
+    }
+
     var interfaceAccent: PaletteColor {
         let palette = colors.map(\.value).sorted()
         var accent: PaletteColor

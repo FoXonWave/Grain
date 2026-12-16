@@ -201,12 +201,6 @@ private struct MainView: View {
 
     private var accent: Color { wallpaper.interfaceAccent.color }
     private var effectiveHour: Int { ((timeAuto ? hour : timeHour) + timeShift + 24) % 24 }
-    private var preset: String {
-        if timePreset { return "Time · \(effectiveHour):00" }
-        return Wallpaper.presets.first { $0.wallpaper == wallpaper }?.name
-            ?? favorites.first { $0.wallpaper == wallpaper }?.name ?? ""
-    }
-
     private var editable: Binding<Wallpaper> {
         Binding(get: { wallpaper }, set: { timePreset = false; wallpaper = $0 })
     }
@@ -274,7 +268,7 @@ private struct MainView: View {
                 .font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
             Spacer()
             Button {
-                name = preset
+                name = wallpaper.suggestedName
                 naming = true
             } label: {
                 Image(systemName: favorites.contains { $0.wallpaper == wallpaper } ? "heart.fill" : "heart")
