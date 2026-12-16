@@ -282,7 +282,7 @@ private struct MainView: View {
         }
         return hsl.color.color
     }
-    private var effectiveHour: Int { ((timeAuto ? hour : timeHour) + timeShift + 24) % 24 }
+    private var effectiveHour: Int { timeAuto ? (hour + timeShift + 24) % 24 : timeHour }
     private var editable: Binding<Wallpaper> {
         Binding(get: { wallpaper }, set: { timePreset = false; wallpaper = $0 })
     }
@@ -589,8 +589,11 @@ private struct MainView: View {
                 Spacer()
                 Button(tr("off")) { timePreset = false }.help(tr("disableTime"))
             }
-            if !timeAuto { sliderRow(tr("hour"), integer($timeHour), 0...23, step: 1, units: "", mult: 1) }
-            sliderRow(tr("offset"), integer($timeShift), -12...12, step: 1, units: tr("hoursUnit"), mult: 1)
+            if timeAuto {
+                sliderRow(tr("offset"), integer($timeShift), -12...12, step: 1, units: tr("hoursUnit"), mult: 1)
+            } else {
+                sliderRow(tr("hour"), integer($timeHour), 0...23, step: 1, units: "", mult: 1)
+            }
             Text("\(Wallpaper.timePhaseName(forHour: effectiveHour)) · \(effectiveHour):00").foregroundStyle(.secondary)
         }.font(.system(size: 12))
     }
