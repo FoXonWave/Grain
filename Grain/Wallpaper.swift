@@ -389,6 +389,16 @@ struct Favorite: Codable, Identifiable {
     var id = UUID()
     let name: String
     let wallpaper: Wallpaper
+
+    static func next(in list: [Favorite], after current: Wallpaper, random: Bool) -> Wallpaper? {
+        guard let first = list.first else { return nil }
+        if random {
+            return list.filter { $0.wallpaper != current }.randomElement()?.wallpaper ?? first.wallpaper
+        }
+        let index = list.firstIndex { $0.wallpaper == current } ?? -1
+        return (1...list.count).lazy.map { list[(index + $0) % list.count].wallpaper }
+            .first { $0 != current } ?? first.wallpaper
+    }
 }
 
 struct PixelSize: Equatable, Sendable {

@@ -12,6 +12,7 @@ struct GrainApp: App {
     @State private var source = UUID()
     @State private var schedule = FavoriteSchedule()
     @AppStorage("rotateFavorites") private var rotation = false
+    @AppStorage("randomOrder") private var randomOrder = false
     @AppStorage("rotateOnLock") private var onLock = true
     @AppStorage("rotationMinutes") private var minutes = 60
     @AppStorage("timePreset") private var timePreset = false
@@ -22,7 +23,7 @@ struct GrainApp: App {
     var body: some Scene {
         Window("Grain", id: "main") {
             MainView(desktop: desktop, automatic: $automatic, wallpaper: $wallpaper, favorites: $favorites,
-                     rotation: $rotation, onLock: $onLock, minutes: $minutes, source: source)
+                     rotation: $rotation, randomOrder: $randomOrder, onLock: $onLock, minutes: $minutes, source: source)
                 .frame(minWidth: 900, minHeight: 680)
                 .preferredColorScheme(.dark)
         }
@@ -48,11 +49,8 @@ struct GrainApp: App {
     }
 
     private func rotate() {
-        guard rotation, !favorites.isEmpty, let screen = NSScreen.main else { return }
-        let index = favorites.firstIndex { $0.wallpaper == wallpaper } ?? -1
-        let next = (1...favorites.count).lazy
-            .map { favorites[(index + $0) % favorites.count].wallpaper }
-            .first { $0 != wallpaper } ?? favorites[0].wallpaper
+        guard rotation, let screen = NSScreen.main,
+              let next = Favorite.next(in: favorites, after: wallpaper, random: randomOrder) else { return }
         timePreset = false
         wallpaper = next
         desktop.fps = fps
@@ -175,6 +173,7 @@ private struct MainView: View {
     @Binding var wallpaper: Wallpaper
     @Binding var favorites: [Favorite]
     @Binding var rotation: Bool
+    @Binding var randomOrder: Bool
     @Binding var onLock: Bool
     @Binding var minutes: Int
     let source: UUID
@@ -370,6 +369,10 @@ private struct MainView: View {
                     .disabled(favorites.isEmpty)
                     .onChange(of: rotation) { _, enabled in if enabled { timePreset = false } }
                 if rotation {
+                    Picker("Порядок смены", selection: $randomOrder) {
+                        Text("По порядку").tag(false)
+                        Text("Случайно").tag(true)
+                    }.pickerStyle(.segmented).labelsHidden()
                     Text("Частота смены").font(.subheadline)
                     Picker("Частота смены", selection: $onLock) {
                         Text("При каждой блокировке экрана").tag(true)
@@ -387,7 +390,7 @@ private struct MainView: View {
                             Stepper("Минуты", value: $minutes, in: 1...1440).labelsHidden()
                         }
                     }
-                    Text("Обои будут меняться по порядку на рабочем столе, даже если «Авто» выключено.")
+                    Text("Обои будут меняться на рабочем столе, даже если «Авто» выключено.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 rule
