@@ -12,6 +12,7 @@ struct GrainApp: App {
     @State private var source = UUID()
     @State private var schedule = FavoriteSchedule()
     @AppStorage("rotateFavorites") private var rotation = false
+    @AppStorage("selectRotation") private var selecting = false
     @AppStorage("randomOrder") private var randomOrder = false
     @AppStorage("rotateOnLock") private var onLock = true
     @AppStorage("rotationMinutes") private var minutes = 60
@@ -23,7 +24,7 @@ struct GrainApp: App {
     var body: some Scene {
         Window("Grain", id: "main") {
             MainView(desktop: desktop, automatic: $automatic, wallpaper: $wallpaper, favorites: $favorites,
-                     rotation: $rotation, randomOrder: $randomOrder, onLock: $onLock, minutes: $minutes, source: source)
+                     rotation: $rotation, selecting: $selecting, randomOrder: $randomOrder, onLock: $onLock, minutes: $minutes, source: source)
                 .frame(minWidth: 900, minHeight: 680)
                 .preferredColorScheme(.dark)
         }
@@ -49,8 +50,9 @@ struct GrainApp: App {
     }
 
     private func rotate() {
+        let pool = selecting ? favorites.filter { $0.participates == true } : favorites
         guard rotation, let screen = NSScreen.main,
-              let next = Favorite.next(in: favorites, after: wallpaper, random: randomOrder) else { return }
+              let next = Favorite.next(in: pool, after: wallpaper, random: randomOrder) else { return }
         timePreset = false
         wallpaper = next
         desktop.fps = fps
@@ -173,6 +175,7 @@ private struct MainView: View {
     @Binding var wallpaper: Wallpaper
     @Binding var favorites: [Favorite]
     @Binding var rotation: Bool
+    @Binding var selecting: Bool
     @Binding var randomOrder: Bool
     @Binding var onLock: Bool
     @Binding var minutes: Int
@@ -393,6 +396,12 @@ private struct MainView: View {
                     Text("Обои будут меняться на рабочем столе, даже если «Авто» выключено.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
+                if !favorites.isEmpty {
+                    Toggle("Выбрать для смены", isOn: $selecting).toggleStyle(.checkbox)
+                    if selecting && !favorites.contains(where: { $0.participates == true }) {
+                        Text("Смена приостановлена. Выберите обои.").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 rule
                 if favorites.isEmpty {
                     ContentUnavailableView("Здесь пока пусто", systemImage: "heart",
@@ -400,9 +409,27 @@ private struct MainView: View {
                 } else {
                     LazyVGrid(columns: columns, spacing: 12) {
                         ForEach(favorites) { item in
-                            WallpaperCard(name: item.name, wallpaper: item.wallpaper, selected: !timePreset && wallpaper == item.wallpaper) {
-                                choose(item.wallpaper)
-                            }.contextMenu {
+                            let included = item.participates == true
+                            WallpaperCard(name: item.name, wallpaper: item.wallpaper,
+                                          selected: selecting ? included : !timePreset && wallpaper == item.wallpaper) {
+                                if selecting {
+                                    if let i = favorites.firstIndex(where: { $0.id == item.id }) {
+                                        favorites[i].participates = !included
+                                        Studio.save(favorites, key: "favoritesJSON")
+                                    }
+                                } else {
+                                    choose(item.wallpaper)
+                                }
+                            }
+                            .opacity(selecting && !included ? 0.5 : 1)
+                            .overlay(alignment: .topTrailing) {
+                                if selecting && included {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundStyle(.white, .black.opacity(0.75))
+                                        .padding(6).allowsHitTesting(false)
+                                }
+                            }
+                            .contextMenu {
                                 Button("Удалить из избранного", role: .destructive) {
                                     favorites.removeAll { $0.id == item.id }
                                     if favorites.isEmpty { rotation = false }

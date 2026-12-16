@@ -390,6 +390,8 @@ struct Favorite: Codable, Identifiable {
     let name: String
     let wallpaper: Wallpaper
 
+    var participates: Bool?
+
     static func next(in list: [Favorite], after current: Wallpaper, random: Bool) -> Wallpaper? {
         guard let first = list.first else { return nil }
         if random {
