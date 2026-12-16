@@ -12,6 +12,13 @@ codesign --verify --deep --strict "$app"
 output=$(mktemp -d ".build/release-$version.XXXXXX")
 .build/dmgenv/bin/dmgbuild -s Scripts/dmg-settings.py -D "app=$app" Grain "$output/Grain.dmg"
 hdiutil verify "$output/Grain.dmg"
+mount=$(mktemp -d "$PWD/.build/verify.XXXXXX")
+hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$output/Grain.dmg"
+trap 'hdiutil detach "$mount"' EXIT
+test "$(readlink "$mount/Applications")" = /Applications
+codesign --verify --deep --strict "$mount/Grain.app"
+hdiutil detach "$mount"
+trap - EXIT
 "$tools/generate_appcast" --account "$identifier" \
     --download-url-prefix "https://github.com/FoXonWave/Grain/releases/download/v$version/" "$output"
 test -s "$output/appcast.xml"
