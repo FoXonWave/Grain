@@ -830,7 +830,7 @@ private struct AutoPaletteWheel: View {
                 }
             }
             sliderRow("Насыщенность", selected == 1 ? $saturation1 : $saturation2, 0...1)
-            sliderRow("Светлота", selected == 1 ? $light1 : $light2, 0...1)
+            sliderRow("Яркость", selected == 1 ? $light1 : $light2, 0...1)
         }
         .frame(width: 238)
         .onAppear { markers = colors }
