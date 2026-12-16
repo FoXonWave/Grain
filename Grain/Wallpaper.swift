@@ -201,6 +201,13 @@ struct Wallpaper: Equatable, Codable, Sendable {
     ]
 
     private static let holidayPresets: [Preset] = [
+        ("Lunar New Year", Wallpaper([0x570719, 0xD71929, 0xFFB923, 0xFFE7A0, 0x921123], chaos: 0.59, grain: 0.44, seed: 4141), 2),
+        ("Easter", Wallpaper([0xB9A6E5, 0xFFCFDD, 0xFFF0A3, 0xAFE4CA, 0x85B5D9], chaos: 0.25, grain: 0.29, seed: 4187), 0),
+        ("Halloween", Wallpaper([0x100C18, 0x6C288F, 0xFF7417, 0x351A41, 0x0C1615], chaos: 0.83, grain: 0.78, seed: 1031), 2),
+        ("Valentine's Day", Wallpaper([0x680F32, 0xDE245D, 0xFFA3B8, 0xFFE0D9, 0xA42149], chaos: 0.33, grain: 0.36, seed: 214), 1),
+        ("St. Patrick's Day", Wallpaper([0x06382A, 0x009B61, 0x8DCF5A, 0xFFD269, 0x12512B], chaos: 0.48, grain: 0.42, seed: 317), 1),
+        ("Thanksgiving", Wallpaper([0x52231D, 0xBA4925, 0xE79026, 0xF5D79C, 0x626337], chaos: 0.46, grain: 0.63, seed: 1126), 2),
+        ("Holi", Wallpaper([0xFA1688, 0x00BCD4, 0xFFD21B, 0x7C23C6, 0xFF6426, 0x68CB4A], chaos: 0.89, grain: 0.71, seed: 4327), 0),
         ("Christmas", Wallpaper([0xA61C2E, 0x1E6B3C, 0xD9A441, 0xF2E8CF, 0x0E3524], chaos: 0.56, grain: 0.50, seed: 1609), 2),
         ("Fireworks", Wallpaper([0xFF2E7E, 0xFFB020, 0x2BD9FE, 0x7C3AED, 0x0A0F2E], chaos: 0.64, grain: 0.54, seed: 1717), 0),
     ]
