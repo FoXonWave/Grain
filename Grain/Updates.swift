@@ -127,6 +127,14 @@ final class UpdateChecker {
 struct UpdatePanel: View {
     let checker: UpdateChecker
 
+    private var width: CGFloat {
+        switch checker.result {
+        case .available: 520
+        case .failed: 320
+        default: 244
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             switch checker.result {
@@ -150,10 +158,12 @@ struct UpdatePanel: View {
                 } else {
                     Text(tr("upToDate")).font(.headline)
                 }
-                Button(tr("ok")) { checker.result = nil }.keyboardShortcut(.defaultAction)
+                Button(tr("ok")) { checker.result = nil }
+                    .keyboardShortcut(.defaultAction)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             case nil:
                 EmptyView()
             }
-        }.padding(24).frame(width: 520)
+        }.padding(20).frame(width: width)
     }
 }
