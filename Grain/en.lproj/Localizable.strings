@@ -111,3 +111,7 @@
 "wide" = "Wide";
 "other" = "Other";
 "ok" = "OK";
+"appearance" = "Appearance";
+"system" = "System";
+"light" = "Light";
+"dark" = "Dark";

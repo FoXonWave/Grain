@@ -59,11 +59,11 @@ struct WallpaperCard: View {
                 .padding(7)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .background(.white.opacity(0.05))
+            .background(.primary.opacity(0.05))
             .clipShape(.rect(cornerRadius: 6))
             .overlay {
                 RoundedRectangle(cornerRadius: 6)
-                    .strokeBorder(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.white.opacity(0.12)))
+                    .strokeBorder(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary.opacity(0.12)))
             }
         }
         .buttonStyle(.plain)

@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 @main
 struct GrainApp: App {
     @AppStorage("language") private var language = Language.en
+    @AppStorage("appearance") private var appearance = Appearance.system
     @State private var desktop = DesktopWallpaper()
     @AppStorage("automatic") private var automatic = false
     @State private var wallpaper: Wallpaper = Studio.restore("wallpaperJSON", legacy: "currentWallpaper") ?? Wallpaper.presets[0].wallpaper
@@ -29,7 +30,7 @@ struct GrainApp: App {
                 .frame(minWidth: 900, minHeight: 680)
                 .environment(\.locale, Locale(identifier: language.rawValue))
                 .id(language)
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(appearance.scheme)
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1120, height: 750)
@@ -107,10 +108,56 @@ private final class FavoriteSchedule {
     }
 }
 
+private enum Appearance: String, CaseIterable {
+    case system, light, dark
+
+    var scheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .system: "circle.lefthalf.filled"
+        case .light: "sun.max"
+        case .dark: "moon"
+        }
+    }
+}
+
+private struct AppearanceMenu: View {
+    @AppStorage("appearance") private var appearance = Appearance.system
+
+    var body: some View {
+        Menu {
+            Picker(tr("appearance"), selection: $appearance) {
+                ForEach(Appearance.allCases, id: \.self) { item in
+                    Label(tr(item.rawValue), systemImage: item.symbol).tag(item)
+                }
+            }.pickerStyle(.inline)
+        } label: {
+            Image(systemName: appearance.symbol)
+        }
+        .menuStyle(.borderlessButton).menuIndicator(.hidden)
+        .frame(width: 26).foregroundStyle(.tint)
+        .accessibilityLabel(tr("appearance")).help(tr("appearance"))
+    }
+}
+
 private enum Studio {
-    static let panel = Color(red: 0.11, green: 0.11, blue: 0.12)
-    static let canvas = Color(red: 0.065, green: 0.065, blue: 0.073)
-    static let line = Color.white.opacity(0.095)
+    static let panel = surface(light: 0.975, dark: 0.11)
+    static let canvas = surface(light: 0.91, dark: 0.065)
+    static let line = Color.primary.opacity(0.11)
+
+    private static func surface(light: CGFloat, dark: CGFloat) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let tone = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
+            return NSColor(srgbRed: tone, green: tone, blue: tone + 0.01, alpha: 1)
+        })
+    }
 
     static func restore<T: Decodable>(_ key: String, legacy: String = "") -> T? {
         let defaults = UserDefaults.standard
@@ -130,6 +177,7 @@ private enum Studio {
 
 private struct StudioButton: ButtonStyle {
     var primary = false
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.isEnabled) private var enabled
     @State private var hovered = false
 
@@ -139,7 +187,7 @@ private struct StudioButton: ButtonStyle {
             .lineLimit(1)
             .padding(.horizontal, 11)
             .frame(height: 28)
-            .foregroundStyle(primary ? AnyShapeStyle(.black) : AnyShapeStyle(.tint))
+            .foregroundStyle(primary ? AnyShapeStyle(scheme == .dark ? Color.black : Color.white) : AnyShapeStyle(.tint))
             .background(.tint.opacity(primary ? 1 : hovered ? 0.17 : 0.075), in: .rect(cornerRadius: 7))
             .brightness(primary && hovered ? 0.06 : 0)
             .opacity(enabled ? configuration.isPressed ? 0.65 : 1 : 0.4)
@@ -154,7 +202,7 @@ private extension View {
             .font(.system(size: 12, weight: .medium).monospacedDigit())
             .padding(.horizontal, 8)
             .frame(height: 25)
-            .background(.black.opacity(0.17), in: .rect(cornerRadius: 6))
+            .background(.primary.opacity(0.045), in: .rect(cornerRadius: 6))
             .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Studio.line).allowsHitTesting(false) }
     }
 }
@@ -204,7 +252,17 @@ private struct MainView: View {
     @State private var exporting = false
     @State private var error: String?
 
-    private var accent: Color { wallpaper.interfaceAccent.color }
+    @Environment(\.colorScheme) private var scheme
+
+    private var accent: Color {
+        let color = wallpaper.interfaceAccent
+        guard scheme == .light else { return color.color }
+        var hsl = color.hsl
+        while hsl.color.luminance > 0.14 {
+            hsl.lightness = max(0, hsl.lightness - 0.025)
+        }
+        return hsl.color.color
+    }
     private var effectiveHour: Int { ((timeAuto ? hour : timeHour) + timeShift + 24) % 24 }
     private var editable: Binding<Wallpaper> {
         Binding(get: { wallpaper }, set: { timePreset = false; wallpaper = $0 })
@@ -272,6 +330,7 @@ private struct MainView: View {
             Text(tr("subtitle"))
                 .font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
             Spacer()
+            AppearanceMenu()
             LanguageMenu()
             Button {
                 name = wallpaper.suggestedName
@@ -320,7 +379,7 @@ private struct MainView: View {
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
             }
-        }.padding(3).background(.black.opacity(0.23), in: .rect(cornerRadius: 8))
+        }.padding(3).background(.primary.opacity(0.055), in: .rect(cornerRadius: 8))
     }
 
     private func choose(_ value: Wallpaper) {
@@ -959,7 +1018,7 @@ private struct PaletteRow: View {
                     .fill(color.color)
                     .strokeBorder(.white.opacity(0.20))
                     .frame(width: 42, height: 18)
-                    .padding(3).background(.white.opacity(0.09), in: Capsule())
+                    .padding(3).background(.primary.opacity(0.09), in: Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(tr("colorNumber", index + 1))
