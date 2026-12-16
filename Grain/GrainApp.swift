@@ -161,7 +161,7 @@ private struct AppearanceMenu: View {
             Image(systemName: appearance.symbol)
         }
         .menuStyle(.borderlessButton).menuIndicator(.hidden)
-        .frame(width: 26).foregroundStyle(.tint)
+        .frame(width: 36, height: 28).fixedSize().foregroundStyle(.tint)
         .accessibilityLabel(tr("appearance")).help(tr("appearance"))
     }
 }
@@ -196,7 +196,6 @@ private enum Studio {
 
 private struct StudioButton: ButtonStyle {
     var primary = false
-    var compact = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.isEnabled) private var enabled
     @State private var hovered = false
@@ -205,8 +204,8 @@ private struct StudioButton: ButtonStyle {
         configuration.label
             .font(.system(size: 13, weight: .medium))
             .lineLimit(1)
-            .padding(.horizontal, compact ? 8 : 11)
-            .frame(height: compact ? 22 : 28)
+            .padding(.horizontal, 11)
+            .frame(height: 28)
             .foregroundStyle(primary ? AnyShapeStyle(scheme == .dark ? Color.black : Color.white) : AnyShapeStyle(.tint))
             .background(.tint.opacity(primary ? 1 : hovered ? 0.17 : 0.075), in: .rect(cornerRadius: 7))
             .brightness(primary && hovered ? 0.06 : 0)
@@ -310,7 +309,6 @@ private struct MainView: View {
             rule
             footer
         }
-        .ignoresSafeArea(.container, edges: .top)
         .background(Studio.panel.ignoresSafeArea())
         .tint(accent)
         .buttonStyle(StudioButton())
@@ -346,10 +344,10 @@ private struct MainView: View {
     private var rule: some View { Studio.line.frame(height: 1) }
 
     private var header: some View {
-        HStack(spacing: 7) {
-            Text("Grain").font(.system(size: 16, weight: .bold, design: .serif))
+        HStack(spacing: 9) {
+            Text("Grain").font(.system(size: 21, weight: .bold, design: .serif))
             Text(tr("subtitle"))
-                .font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                .font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
             Spacer().frame(minWidth: 24, maxHeight: .infinity).contentShape(Rectangle()).gesture(WindowDragGesture())
             AppearanceMenu()
             LanguageMenu()
@@ -359,7 +357,6 @@ private struct MainView: View {
             } label: {
                 Image(systemName: favorites.contains { $0.wallpaper == wallpaper } ? "heart.fill" : "heart")
             }
-            .buttonStyle(StudioButton(compact: true))
             .help(tr("favorite"))
             .accessibilityLabel(tr("favorite"))
             .alert(tr("favorite"), isPresented: $naming) {
@@ -372,7 +369,7 @@ private struct MainView: View {
                 }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             Studio.line.frame(width: 1, height: 20).padding(.horizontal, 3)
-            segments([tr("parameters"), tr("color"), tr("both")], selection: $generation, compact: true)
+            segments([tr("parameters"), tr("color"), tr("both")], selection: $generation)
             Button {
                 switch generation {
                 case 0: editable.wrappedValue.randomizeParameters()
@@ -382,26 +379,26 @@ private struct MainView: View {
             } label: {
                 Image(systemName: "dice").font(.system(size: 14))
             }
-            .buttonStyle(StudioButton(primary: true, compact: true))
+            .buttonStyle(StudioButton(primary: true))
             .accessibilityLabel(tr("generate"))
             .help(tr("generate"))
         }
-        .padding(.leading, 86).padding(.trailing, 16).frame(height: 30)
+        .padding(.horizontal, 22).frame(height: 46)
     }
 
-    private func segments(_ titles: [String], selection: Binding<Int>, compact: Bool = false) -> some View {
+    private func segments(_ titles: [String], selection: Binding<Int>) -> some View {
         HStack(spacing: 2) {
             ForEach(titles.indices, id: \.self) { i in
                 let selected = selection.wrappedValue == i
                 Button { selection.wrappedValue = i } label: {
-                    Text(titles[i]).font(.system(size: compact ? 11 : 12, weight: .semibold)).lineLimit(1)
-                        .padding(.horizontal, compact ? 8 : 11).frame(height: compact ? 19 : 25)
+                    Text(titles[i]).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                        .padding(.horizontal, 11).frame(height: 25)
                         .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                         .background(.tint.opacity(selected ? 0.15 : 0), in: .rect(cornerRadius: 6))
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
             }
-        }.padding(compact ? 2 : 3).background(.primary.opacity(0.055), in: .rect(cornerRadius: 8))
+        }.padding(3).background(.primary.opacity(0.055), in: .rect(cornerRadius: 8))
     }
 
     private func choose(_ value: Wallpaper) {

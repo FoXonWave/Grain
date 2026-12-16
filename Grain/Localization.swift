@@ -43,7 +43,7 @@ struct LanguageMenu: View {
             Image(systemName: "globe")
         }
         .menuStyle(.borderlessButton).menuIndicator(.hidden)
-        .frame(width: 26).foregroundStyle(.tint)
+        .frame(width: 36, height: 28).fixedSize().foregroundStyle(.tint)
         .accessibilityLabel(tr("language")).help(tr("language"))
     }
 }
