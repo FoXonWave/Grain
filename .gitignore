@@ -1,0 +1,17 @@
+.build/
+DerivedData/
+xcuserdata/
+.DS_Store
+.swiftpm/
+build/
+*.xcuserstate
+*.xcarchive
+*.dSYM
+*.dmg
+*.zip
+.env
+.env.*
+*.p12
+*.pem
+*.key
+*.p8

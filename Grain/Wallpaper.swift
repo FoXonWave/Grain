@@ -1,0 +1,389 @@
+import AppKit
+import SwiftUI
+
+struct PaletteColor: Identifiable, Equatable, Codable, Sendable {
+    let id = UUID()
+    private(set) var value: UInt32
+
+    static func == (left: PaletteColor, right: PaletteColor) -> Bool {
+        left.value == right.value
+    }
+
+    mutating func update(from color: PaletteColor) {
+        value = color.value
+    }
+
+    init(_ value: UInt32) {
+        self.value = value & 0xFFFFFF
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let value = try container.decode(UInt32.self)
+        guard value <= 0xFFFFFF else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Expected a 24-bit RGB color")
+        }
+        self.init(value)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(value)
+    }
+
+    init?(hex: String) {
+        var digits = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+        if digits.hasPrefix("#") { digits.removeFirst() }
+        if digits.count == 3 { digits = digits.map { String(repeating: $0, count: 2) }.joined() }
+        guard digits.utf8.count == 6, digits.allSatisfy(\.isHexDigit),
+              let value = UInt32(digits, radix: 16) else { return nil }
+        self.init(value)
+    }
+
+    init?(color: Color) {
+        guard let rgb = NSColor(color).usingColorSpace(.sRGB) else { return nil }
+        let bytes = [rgb.redComponent, rgb.greenComponent, rgb.blueComponent].map {
+            UInt32((min(max($0, 0), 1) * 255).rounded())
+        }
+        self.init((bytes[0] << 16) | (bytes[1] << 8) | bytes[2])
+    }
+
+    var hex: String { String(format: "#%06X", value) }
+
+    var rgb: SIMD4<Float> {
+        SIMD4(Float(value >> 16), Float((value >> 8) & 255), Float(value & 255), 255) / 255
+    }
+
+    var color: Color {
+        Color(.sRGB, red: Double(rgb.x), green: Double(rgb.y), blue: Double(rgb.z))
+    }
+
+    var luminance: Double {
+        let channels = rgb
+        let linear = [channels.x, channels.y, channels.z].map { channel in
+            let value = Double(channel)
+            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    }
+
+    var hsl: HSL {
+        let red = Double(rgb.x)
+        let green = Double(rgb.y)
+        let blue = Double(rgb.z)
+        let high = max(red, green, blue)
+        let low = min(red, green, blue)
+        let lightness = (high + low) / 2
+        let difference = high - low
+        guard difference > 0 else { return HSL(hue: 0, saturation: 0, lightness: lightness) }
+
+        let sector: Double
+        if high == red {
+            sector = (green - blue) / difference
+        } else if high == green {
+            sector = 2 + (blue - red) / difference
+        } else {
+            sector = 4 + (red - green) / difference
+        }
+        let saturation = difference / (lightness < 0.5 ? high + low : 2 - high - low)
+        return HSL(hue: (sector + 6).truncatingRemainder(dividingBy: 6) / 6,
+                   saturation: saturation, lightness: lightness)
+    }
+}
+
+struct HSL {
+    var hue: Double
+    var saturation: Double
+    var lightness: Double
+
+    var chroma: Double { saturation * (1 - abs(2 * lightness - 1)) }
+
+    var color: PaletteColor {
+        let hue = hue - floor(hue)
+        let amplitude = saturation * min(lightness, 1 - lightness)
+        let channels = [0.0, 8, 4].map { offset in
+            let phase = (offset + 12 * hue).truncatingRemainder(dividingBy: 12)
+            let value = lightness - amplitude * max(-1, min(phase - 3, 9 - phase, 1))
+            return UInt32((min(1, max(0, value)) * 255).rounded())
+        }
+        return PaletteColor((channels[0] << 16) | (channels[1] << 8) | channels[2])
+    }
+}
+
+struct Wallpaper: Equatable, Codable, Sendable {
+    static let grainSizeRange: ClosedRange<Double> = 1...8
+
+    var colors: [PaletteColor]
+    var chaos: Double
+    var grain: Double
+    var grainSize: Double
+    var grainDensity: Double
+    var grainVariance: Double
+    var grainLevelBlack: Double
+    var grainLevelGamma: Double
+    var grainLevelWhite: Double
+    var seed: Int
+
+    init(_ colors: [UInt32], chaos: Double, grain: Double, seed: Int) {
+        self.init(colors: colors.map(PaletteColor.init), chaos: chaos, grain: grain, seed: seed)
+    }
+
+    private init(colors: [PaletteColor], chaos: Double, grain: Double, seed: Int,
+                 grainSize: Double = 1, grainDensity: Double = 1, grainVariance: Double = 0,
+                 grainLevelBlack: Double = 0, grainLevelGamma: Double = 1, grainLevelWhite: Double = 1) {
+        self.colors = colors
+        self.chaos = chaos
+        self.grain = grain
+        self.grainSize = grainSize
+        self.grainDensity = grainDensity
+        self.grainVariance = grainVariance
+        self.grainLevelBlack = grainLevelBlack
+        self.grainLevelGamma = grainLevelGamma
+        self.grainLevelWhite = grainLevelWhite
+        self.seed = seed
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case colors, chaos, grain, grainSize, grainDensity, grainVariance, grainLevelBlack, grainLevelGamma, grainLevelWhite, seed
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        let colors = try values.decode([PaletteColor].self, forKey: .colors)
+        let chaos = try values.decode(Double.self, forKey: .chaos)
+        let grain = try values.decode(Double.self, forKey: .grain)
+        let grainSize = try values.decodeIfPresent(Double.self, forKey: .grainSize) ?? 1
+        let grainDensity = try values.decodeIfPresent(Double.self, forKey: .grainDensity) ?? 1
+        let grainVariance = try values.decodeIfPresent(Double.self, forKey: .grainVariance) ?? 0
+        let grainLevelBlack = try values.decodeIfPresent(Double.self, forKey: .grainLevelBlack) ?? 0
+        let grainLevelGamma = try values.decodeIfPresent(Double.self, forKey: .grainLevelGamma) ?? 1
+        let grainLevelWhite = try values.decodeIfPresent(Double.self, forKey: .grainLevelWhite) ?? 1
+        let seed = try values.decode(Int.self, forKey: .seed)
+        guard (2...6).contains(colors.count), (0...1).contains(chaos), (0...1).contains(grain),
+              Self.grainSizeRange.contains(grainSize), (0...1).contains(grainDensity),
+              (0...1).contains(grainVariance), (0...1).contains(grainLevelBlack),
+              (0.05...5).contains(grainLevelGamma), (0...1).contains(grainLevelWhite),
+              (1...99_998).contains(seed) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath,
+                                                    debugDescription: "Invalid wallpaper parameters"))
+        }
+        self.init(colors: colors, chaos: chaos, grain: grain, seed: seed, grainSize: grainSize,
+                  grainDensity: grainDensity, grainVariance: grainVariance,
+                  grainLevelBlack: grainLevelBlack, grainLevelGamma: grainLevelGamma,
+                  grainLevelWhite: grainLevelWhite)
+    }
+
+    static let presets: [(name: String, wallpaper: Wallpaper, accentIndex: Int)] = [
+        ("Coral & Teal", Wallpaper([0xED625D, 0x42B6C6, 0xF79F88, 0xB2DFE6, 0x03232D], chaos: 0.50, grain: 0.50, seed: 42), 0),
+        ("Midnight Aurora", Wallpaper([0x081426, 0x134E6F, 0x2EC4B6, 0x7B2CBF, 0x0B0F1A], chaos: 0.58, grain: 0.42, seed: 108), 2),
+        ("Peach Horizon", Wallpaper([0xFF6B6B, 0xFFB56B, 0xFFE5B4, 0xC06C84, 0x2B193D], chaos: 0.42, grain: 0.48, seed: 217), 1),
+        ("Nordic Frost", Wallpaper([0x1B263B, 0x415A77, 0x778DA9, 0xA9D6E5, 0x0D1B2A], chaos: 0.36, grain: 0.40, seed: 314), 2),
+        ("Velvet Dusk", Wallpaper([0x140C1C, 0x4A1942, 0x893168, 0xE86A92, 0xF7B267], chaos: 0.62, grain: 0.52, seed: 512), 3),
+        ("Emerald Mist", Wallpaper([0x05201C, 0x0F5132, 0x20A39E, 0x9EF0C8, 0x071A18], chaos: 0.48, grain: 0.45, seed: 641), 2),
+        ("Solar Flare", Wallpaper([0x1A090D, 0x9E1B32, 0xEB5E28, 0xF7B801, 0xFFD166], chaos: 0.66, grain: 0.55, seed: 733), 3),
+        ("Cyber Lavender", Wallpaper([0x120D26, 0x3D2C8D, 0x916BBF, 0xF28482, 0x78DCE8], chaos: 0.54, grain: 0.44, seed: 809), 2),
+        ("Moss & Gold", Wallpaper([0x111A14, 0x2D4739, 0x5C7A52, 0xD4A373, 0xFAEDCD], chaos: 0.45, grain: 0.56, seed: 915), 2),
+        ("Rose Quartz", Wallpaper([0x2B1E2E, 0x7A4988, 0xD883A3, 0xF6C6D0, 0x9AD1D4], chaos: 0.38, grain: 0.46, seed: 1024), 3),
+        ("Abyssal Ink", Wallpaper([0x05070E, 0x0F1E3A, 0x1E3A5F, 0x3A86FF, 0x09111F], chaos: 0.44, grain: 0.38, seed: 1188), 3),
+        ("Terracotta Sea", Wallpaper([0x1C2541, 0x3A506B, 0x5BC0BE, 0xE07A5F, 0xF2CC8F], chaos: 0.52, grain: 0.54, seed: 1337), 3),
+        ("Ember & Slate", Wallpaper([0xF26B2B, 0x9CB3AA, 0x6C8B90, 0x34505F, 0x1D2A35], chaos: 0.50, grain: 0.50, seed: 1487), 0),
+        ("Christmas", Wallpaper([0xA61C2E, 0x1E6B3C, 0xD9A441, 0xF2E8CF, 0x0E3524], chaos: 0.56, grain: 0.50, seed: 1609), 2),
+        ("Fireworks", Wallpaper([0xFF2E7E, 0xFFB020, 0x2BD9FE, 0x7C3AED, 0x0A0F2E], chaos: 0.64, grain: 0.54, seed: 1717), 0),
+        ("Spring", Wallpaper([0xF28BB4, 0x7CC46A, 0xFFD93D, 0x63B8E8, 0x1F7A4D], chaos: 0.40, grain: 0.44, seed: 1823), 0),
+        ("Summer", Wallpaper([0xFFC53D, 0xFF7A59, 0x2EC4B6, 0x3A86FF, 0xFFF1D6], chaos: 0.52, grain: 0.50, seed: 1931), 1),
+        ("Autumn", Wallpaper([0xD95D26, 0xA63D2F, 0xE9C46A, 0x6A7F3F, 0x3B2A20], chaos: 0.58, grain: 0.52, seed: 2039), 0),
+        ("Winter", Wallpaper([0xDFF4FF, 0x8EC9E8, 0x2A6FA1, 0x0F2A44, 0xB8C5D6], chaos: 0.34, grain: 0.46, seed: 2147), 2),
+    ] + dayPhases.map { phase in
+        (phase.name, timeOfDay(hour: phase.hour), phase.accent)
+    }
+
+    static let dayPhases: [(name: String, hour: Int, accent: Int)] = [
+        ("Midnight", 0, 3), ("Late Night", 1, 2), ("Pre-dawn", 4, 2), ("Dawn", 5, 2),
+        ("Sunrise", 6, 2), ("Early Morning", 7, 2), ("Morning", 9, 1), ("Late Morning", 11, 1),
+        ("Noon / Midday", 12, 1), ("Afternoon", 13, 1), ("Late Afternoon", 16, 2),
+        ("Golden Hour", 17, 2), ("Sunset", 18, 2), ("Dusk", 19, 2), ("Evening", 20, 2), ("Night", 22, 3)
+    ]
+
+    private static let timePalettes: [[UInt32]] = [
+        [0x060B1D, 0x182849, 0x335880, 0x447C87, 0x0B112A],
+        [0x050919, 0x132042, 0x2A4772, 0x376A77, 0x0A0D23],
+        [0x07091C, 0x171F43, 0x304277, 0x375A76, 0x0C0D27],
+        [0x0F1230, 0x262853, 0x425785, 0x526A8B, 0x191530],
+        [0x191D42, 0x454170, 0x876088, 0x687FA2, 0x272344],
+        [0x353360, 0x7D648F, 0xED9291, 0xF9C4AA, 0x405979],
+        [0x584D78, 0xC67179, 0xFF994E, 0xFFDF97, 0x537998],
+        [0x54799C, 0xD39A8B, 0xFFC57B, 0xFFE6BB, 0x638DA4],
+        [0x508BAD, 0x9DBAC5, 0xFFD89B, 0xFFF0D7, 0x497A91],
+        [0x3D86B2, 0x82C1D7, 0xFFE0AB, 0xFFF4DA, 0x356984],
+        [0x267EB6, 0x72BEDF, 0xFFE8BC, 0xF2FBFF, 0x33688C],
+        [0x1679B8, 0x5ABBE4, 0xFFEFCC, 0xE6FAFF, 0x286893],
+        [0x076BB2, 0x42B9E6, 0xFFF4D0, 0xF6FDFF, 0x195C89],
+        [0x126DAA, 0x56B8DC, 0xFFE9BE, 0xE3F7F9, 0x225F80],
+        [0x22749D, 0x6FB7CB, 0xFFDBA2, 0xE2F4EC, 0x305E76],
+        [0x407695, 0x90B4BB, 0xFFCE8C, 0xFFE9C5, 0x425B76],
+        [0x596981, 0xBC9586, 0xFFB765, 0xFFDEA4, 0x474D69],
+        [0x644569, 0xD27C52, 0xFFAB33, 0xFFDF81, 0x443253],
+        [0x482658, 0xAE3F64, 0xFF623B, 0xFFB35E, 0x30264E],
+        [0x272250, 0x6B4178, 0xDB5B72, 0xF89B82, 0x222344],
+        [0x161D43, 0x433A70, 0x9A608E, 0xAD85A4, 0x141D3B],
+        [0x101836, 0x2C3263, 0x62538A, 0x7189A9, 0x0B1631],
+        [0x08152E, 0x192E54, 0x36607D, 0x519698, 0x09132A],
+        [0x061027, 0x17294C, 0x305A75, 0x46888B, 0x0B122C]
+    ]
+
+    static func timeOfDay(at date: Date = Date(), calendar: Calendar = .current) -> Wallpaper {
+        timeOfDay(hour: calendar.component(.hour, from: date))
+    }
+
+    static func timeOfDay(hour: Int) -> Wallpaper {
+        let index = (hour % 24 + 24) % 24
+        return Wallpaper(timePalettes[index], chaos: 0.50, grain: 0.48, seed: 777)
+    }
+
+    static func timePhaseName(forHour hour: Int) -> String {
+        let index = (hour % 24 + 24) % 24
+        return dayPhases.last { $0.hour <= index }?.name ?? "Midnight"
+    }
+
+    var interfaceAccent: PaletteColor {
+        let palette = colors.map(\.value).sorted()
+        var accent: PaletteColor
+        if let preset = Self.presets.first(where: { $0.wallpaper.colors.map(\.value).sorted() == palette }) {
+            accent = preset.wallpaper.colors[preset.accentIndex]
+        } else if colors.count == 5, Self.accent(colors[1]).colors == colors {
+            accent = colors[1]
+        } else {
+            accent = colors.max {
+                ($0.hsl.chroma, $0.luminance) < ($1.hsl.chroma, $1.luminance)
+            } ?? PaletteColor(0xFFFFFF)
+        }
+
+        var hsl = accent.hsl
+        while accent.luminance < 0.235 {
+            hsl.lightness = min(1, hsl.lightness + 0.025)
+            accent = hsl.color
+        }
+        return accent
+    }
+
+    mutating func shuffle() {
+        let offset = Int.random(in: 1..<99_998)
+        stepLayout(by: offset)
+    }
+
+    mutating func stepLayout(by offset: Int) {
+        seed = (seed - 1 + offset + 99_998) % 99_998 + 1
+    }
+
+    mutating func randomizeColors() {
+        let source = Self.presets[Int.random(in: Self.presets.indices)].wallpaper
+        let shift = Double.random(in: 0..<1)
+        colors = source.colors.shuffled().map { color in
+            var hsl = color.hsl
+            hsl.hue += shift
+            hsl.lightness = min(0.94, max(0.06, hsl.lightness + Double.random(in: -0.07...0.07)))
+            return hsl.color
+        }
+    }
+
+    mutating func randomizeParameters() {
+        chaos = Double(Int.random(in: 32...74)) / 100
+        grain = Double(Int.random(in: 32...62)) / 100
+        grainSize = Double(Int.random(in: 4...12)) / 4
+        grainDensity = Double(Int.random(in: 40...100)) / 100
+        grainVariance = Double(Int.random(in: 0...80)) / 100
+        grainLevelBlack = Double(Int.random(in: 0...25)) / 100
+        grainLevelGamma = Double(Int.random(in: 14...26)) * 0.05
+        grainLevelWhite = Double(Int.random(in: 75...100)) / 100
+        seed = Int.random(in: 1...99_998)
+    }
+
+    static func random() -> Wallpaper {
+        var wallpaper = presets[Int.random(in: presets.indices)].wallpaper
+        wallpaper.randomizeColors()
+        wallpaper.randomizeParameters()
+        return wallpaper
+    }
+
+    static func accent(_ color: PaletteColor) -> Wallpaper {
+        let hue = color.hsl.hue
+        let colors = [
+            HSL(hue: hue + 0.35, saturation: 0.45, lightness: 0.17).color,
+            color,
+            HSL(hue: hue + 0.08, saturation: 0.72, lightness: 0.69).color,
+            HSL(hue: hue - 0.11, saturation: 0.54, lightness: 0.84).color,
+            HSL(hue: hue - 0.07, saturation: 0.58, lightness: 0.13).color
+        ]
+        return Wallpaper(colors: colors, chaos: 0.52, grain: 0.46, seed: 351)
+    }
+
+    /// Авто-палитра из двух точек цветового колеса: точки задают два тона
+    /// (угол — оттенок, радиус — насыщенность), а пять цветов собираются
+    /// вокруг них со сдвигом оттенка и разной светлотой, поэтому палитра
+    /// получается разнообразной, а не из двух исходных цветов.
+    static func autoPalette(hue1: Double, saturation1: Double,
+                            hue2: Double, saturation2: Double,
+                            lightness1: Double = 0.54, lightness2: Double = 0.5) -> [PaletteColor] {
+        let delta = hue2 - hue1 - (hue2 - hue1).rounded()
+        let middle = (lightness1 + lightness2) / 2
+        return [
+            HSL(hue: hue1 - 0.06, saturation: saturation1 * 0.82, lightness: lightness1 * 0.32).color,
+            HSL(hue: hue1, saturation: saturation1, lightness: lightness1).color,
+            HSL(hue: hue1 + delta / 2, saturation: (saturation1 + saturation2) * 0.42,
+                lightness: middle + 0.8 * middle * (1 - middle)).color,
+            HSL(hue: hue2, saturation: saturation2, lightness: lightness2).color,
+            HSL(hue: hue2 + 0.07, saturation: saturation2 * 0.76, lightness: lightness2 * 0.48).color
+        ]
+    }
+
+    mutating func importPalette(_ input: String) -> Bool {
+        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        let url = URLComponents(string: text.contains("://") ? text : "https://\(text)")
+        let query = url?.queryItems ?? []
+        let colorsParameter = query.first { $0.name.lowercased() == "colors" }?.value
+        let source: String
+        if let colorsParameter {
+            source = colorsParameter
+        } else if let host = url?.host?.lowercased(), host == "coolors.co" || host == "www.coolors.co" {
+            source = url?.path.split(separator: "/").last.map(String.init) ?? ""
+        } else {
+            source = text
+        }
+        let tokens = source.split { $0.isWhitespace || ",;-".contains($0) }
+        let palette = tokens.compactMap { PaletteColor(hex: String($0)) }
+        guard tokens.count == palette.count, (2...6).contains(palette.count) else { return false }
+
+        colors = palette
+        for item in query {
+            guard let value = item.value.flatMap(Double.init), value.isFinite else { continue }
+            let normalized = (min(1, max(0, value)) * 100).rounded() / 100
+            switch item.name.lowercased() {
+            case "chaos": chaos = normalized
+            case "grain": grain = normalized
+            default: break
+            }
+        }
+        return true
+    }
+}
+
+struct Favorite: Codable, Identifiable {
+    var id = UUID()
+    let name: String
+    let wallpaper: Wallpaper
+}
+
+struct PixelSize: Equatable, Sendable {
+    var width: Int
+    var height: Int
+
+    var aspect: Double { Double(width) / Double(height) }
+
+    func preview(maxEdge: Int) -> PixelSize {
+        let scale = min(1, Double(maxEdge) / Double(max(width, height)))
+        return PixelSize(width: max(1, Int((Double(width) * scale).rounded())),
+                         height: max(1, Int((Double(height) * scale).rounded())))
+    }
+}
+
+extension PixelSize: Codable {}
