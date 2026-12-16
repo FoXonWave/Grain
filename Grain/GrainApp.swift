@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 struct GrainApp: App {
     @AppStorage("language") private var language = Language.en
     @AppStorage("appearance") private var appearance = Appearance.system
+    @State private var updates = UpdateChecker()
     @State private var desktop = DesktopWallpaper()
     @AppStorage("automatic") private var automatic = false
     @State private var wallpaper: Wallpaper = Studio.restore("wallpaperJSON", legacy: "currentWallpaper") ?? Wallpaper.presets[0].wallpaper
@@ -31,6 +32,14 @@ struct GrainApp: App {
                 .environment(\.locale, Locale(identifier: language.rawValue))
                 .id(language)
                 .preferredColorScheme(appearance.scheme)
+                .onAppear { updates.check(manual: false) }
+                .sheet(isPresented: Binding(get: { updates.result != nil }, set: {
+                    if !$0 { updates.result = nil }
+                })) {
+                    UpdatePanel(checker: updates)
+                        .tint(wallpaper.interfaceAccent.color)
+                        .preferredColorScheme(appearance.scheme)
+                }
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1120, height: 750)
@@ -39,6 +48,7 @@ struct GrainApp: App {
         }
         .onChange(of: wallpaper) { _, value in Studio.save(value, key: "wallpaperJSON") }
         .commands {
+            CommandGroup(after: .appInfo) { updateButton }
             CommandMenu(tr("wallpapers")) { hideButton }
         }
 
@@ -48,8 +58,17 @@ struct GrainApp: App {
                 NSApp.activate(ignoringOtherApps: true)
             }
             hideButton
+            updateButton
             Divider()
             Button(tr("quit")) { NSApp.terminate(nil) }
+        }
+    }
+
+    private var updateButton: some View {
+        Button(tr(updates.checking ? "checking" : "checkUpdates")) {
+            openWindow(id: "main")
+            NSApp.activate(ignoringOtherApps: true)
+            updates.check(manual: true)
         }
     }
 

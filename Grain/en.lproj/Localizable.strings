@@ -115,3 +115,14 @@
 "system" = "System";
 "light" = "Light";
 "dark" = "Dark";
+"checkUpdates" = "Check for Updates…";
+"checking" = "Checking for Updates…";
+"updateTitle" = "Grain %@ is available";
+"whatsNew" = "What’s new";
+"noNotes" = "No release notes are available.";
+"skip" = "Skip this version";
+"later" = "Later";
+"install" = "Update…";
+"viewRelease" = "View release";
+"updateError" = "Could not check for updates. Please try again later.";
+"upToDate" = "Grain is up to date.";

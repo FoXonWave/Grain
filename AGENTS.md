@@ -45,3 +45,20 @@ Use one atomic commit per change. Review git diff --cached and run
 git diff --cached --check. Use an English type(scope): title of up to
 50 characters and a body wrapped at 72 characters. When asked to push
 each change, push to the current upstream before starting the next one.
+
+## Release checks
+
+Grain/Updates.swift reads GitHub Releases and the changelog for the
+release tag. Test the checker with mocked responses after resolving
+Sparkle through Xcode.
+
+```sh
+frameworks="$PWD/.build/SourcePackages/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64"
+swiftc -enable-bare-slash-regex -F "$frameworks" -Xlinker -rpath -Xlinker "$frameworks" \
+  Grain/Localization.swift Grain/Updates.swift Tests/UpdateCheck.swift -o .build/UpdateCheck
+.build/UpdateCheck
+```
+
+Keep the public key in Grain/Info.plist. Keep the corresponding private
+key in the macOS Keychain. Follow README.md when packaging releases.
+Only publish a release when explicitly requested.
