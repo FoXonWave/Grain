@@ -36,7 +36,7 @@ struct WallpaperCard: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(name)
                         .font(.system(size: 11, weight: .medium))
-                        .lineLimit(1)
+                        .lineLimit(subtitle == nil ? 1 : 2, reservesSpace: subtitle != nil)
                         .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
 
                     if let subtitle {

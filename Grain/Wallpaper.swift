@@ -179,7 +179,8 @@ struct Wallpaper: Equatable, Codable, Sendable {
         ("groupColors", colorPresets),
         ("groupHolidays", holidayPresets),
         ("groupSeasons", seasonPresets),
-        ("groupTime", timePresets)
+        ("groupTime", timePresets),
+        ("groupPantone", pantonePresets)
     ]
 
     static let presets = presetGroups.flatMap(\.items)
@@ -217,6 +218,37 @@ struct Wallpaper: Equatable, Codable, Sendable {
         ("Summer", Wallpaper([0xFFC53D, 0xFF7A59, 0x2EC4B6, 0x3A86FF, 0xFFF1D6], chaos: 0.52, grain: 0.50, seed: 1931), 1),
         ("Autumn", Wallpaper([0xD95D26, 0xA63D2F, 0xE9C46A, 0x6A7F3F, 0x3B2A20], chaos: 0.58, grain: 0.52, seed: 2039), 0),
         ("Winter", Wallpaper([0xDFF4FF, 0x8EC9E8, 0x2A6FA1, 0x0F2A44, 0xB8C5D6], chaos: 0.22, grain: 0.72, seed: 2147), 2),
+    ]
+
+    private static let pantonePresets: [Preset] = [
+        ("2027 · Aqua Splash", Wallpaper([0x85CED1, 0x12364F, 0x328A99, 0xDFFAF3, 0x4586A1], chaos: 0.44, grain: 0.38, seed: 38513), 0),
+        ("2026 · Cloud Dancer", Wallpaper([0xF0EEE9, 0xB6C4C8, 0xFFFCFA, 0xD8D2CD, 0x979FAE], chaos: 0.18, grain: 0.22, seed: 38494), 0),
+        ("2025 · Mocha Mousse", Wallpaper([0xA47864, 0x482E2A, 0xD7B69D, 0xF5E3CF, 0x754435], chaos: 0.37, grain: 0.55, seed: 38475), 0),
+        ("2024 · Peach Fuzz", Wallpaper([0xFFBE98, 0xF88669, 0xFFE0C0, 0xCE737A, 0xFFF0D9], chaos: 0.28, grain: 0.34, seed: 38456), 0),
+        ("2023 · Viva Magenta", Wallpaper([0xBB2649, 0x510D32, 0xEB5573, 0xFFB1A9, 0x890E44], chaos: 0.67, grain: 0.49, seed: 38437), 0),
+        ("2022 · Very Peri", Wallpaper([0x6667AB, 0x302956, 0xABA6EE, 0x9080C6, 0xC5D7F8], chaos: 0.48, grain: 0.45, seed: 38418), 0),
+        ("2021 · Ultimate Gray + Illuminating", Wallpaper([0x939597, 0xF5DF4D, 0x474A53, 0xFFF6AB, 0xB1B2B7], chaos: 0.52, grain: 0.58, seed: 38399), 1),
+        ("2020 · Classic Blue", Wallpaper([0x0F4C81, 0x051D3A, 0x347CB3, 0x9BD0E2, 0x173468], chaos: 0.40, grain: 0.39, seed: 38380), 0),
+        ("2019 · Living Coral", Wallpaper([0xFF6F61, 0xC53E55, 0xFFADA1, 0xFFDDAF, 0x7E2435], chaos: 0.59, grain: 0.42, seed: 38361), 0),
+        ("2018 · Ultra Violet", Wallpaper([0x5F4B8B, 0x190F3A, 0xA06DC6, 0x57357F, 0xD4ADF5], chaos: 0.63, grain: 0.57, seed: 38342), 0),
+        ("2017 · Greenery", Wallpaper([0x88B04B, 0x2A5D34, 0xBDD682, 0xE5E9BA, 0x536F2A], chaos: 0.49, grain: 0.45, seed: 38323), 0),
+        ("2016 · Rose Quartz + Serenity", Wallpaper([0xF7CAC9, 0x92A8D1, 0xEDE1F7, 0xFFF2E5, 0xAFA3C9], chaos: 0.26, grain: 0.30, seed: 38304), 0),
+        ("2015 · Marsala", Wallpaper([0x955251, 0x50222B, 0xC68372, 0xE4B6A1, 0x663744], chaos: 0.39, grain: 0.62, seed: 38285), 0),
+        ("2014 · Radiant Orchid", Wallpaper([0xB565A7, 0x562753, 0xDD9DBF, 0x945192, 0xFBC9E8], chaos: 0.54, grain: 0.41, seed: 38266), 0),
+        ("2013 · Emerald", Wallpaper([0x009473, 0x034335, 0x41C7A8, 0xA1E3CE, 0x006D66], chaos: 0.51, grain: 0.37, seed: 38247), 0),
+        ("2012 · Tangerine Tango", Wallpaper([0xDD4124, 0x8F241E, 0xFF9460, 0xFFD09B, 0xB23927], chaos: 0.68, grain: 0.51, seed: 38228), 0),
+        ("2011 · Honeysuckle", Wallpaper([0xD94F70, 0x8F2452, 0xF78295, 0xFFBBA3, 0xF6D7CF], chaos: 0.42, grain: 0.38, seed: 38209), 0),
+        ("2010 · Turquoise", Wallpaper([0x45B5AA, 0x125765, 0x86D9C6, 0x248796, 0xD5EED7], chaos: 0.40, grain: 0.47, seed: 38190), 0),
+        ("2009 · Mimosa", Wallpaper([0xF0C05A, 0xBA692E, 0xFFE6A8, 0xF2A531, 0x995637], chaos: 0.46, grain: 0.53, seed: 38171), 0),
+        ("2008 · Blue Iris", Wallpaper([0x5A5B9F, 0x2D305A, 0x8488CF, 0xC7B8E5, 0x374977], chaos: 0.58, grain: 0.48, seed: 38152), 0),
+        ("2007 · Chili Pepper", Wallpaper([0x9B1B30, 0x45101E, 0xE14633, 0xBF273B, 0xF28767], chaos: 0.70, grain: 0.61, seed: 38133), 0),
+        ("2006 · Sand Dollar", Wallpaper([0xDECDBE, 0x9A827A, 0xF2E9DD, 0xB7A391, 0xEBDAC2], chaos: 0.24, grain: 0.58, seed: 38114), 0),
+        ("2005 · Blue Turquoise", Wallpaper([0x53B0AE, 0x1B536B, 0x9BD5CC, 0x367D8D, 0xC1E8DC], chaos: 0.33, grain: 0.42, seed: 38095), 0),
+        ("2004 · Tigerlily", Wallpaper([0xE2583E, 0x9C3125, 0xFF865B, 0xFFBF80, 0x61233B], chaos: 0.56, grain: 0.55, seed: 38076), 0),
+        ("2003 · Aqua Sky", Wallpaper([0x7BC4C4, 0x40889F, 0xC5F0E7, 0x62ADC8, 0xECF7EB], chaos: 0.31, grain: 0.28, seed: 38057), 0),
+        ("2002 · True Red", Wallpaper([0xBF1932, 0x670718, 0xEB393E, 0xF68D73, 0x990D26], chaos: 0.65, grain: 0.43, seed: 38038), 0),
+        ("2001 · Fuchsia Rose", Wallpaper([0xC74375, 0x6B264F, 0xEF83AD, 0x993473, 0xFEC0CB], chaos: 0.54, grain: 0.50, seed: 38019), 0),
+        ("2000 · Cerulean", Wallpaper([0x9BB7D4, 0x4E729F, 0xDFE9F3, 0x7595C4, 0xB3CADD], chaos: 0.32, grain: 0.33, seed: 38000), 0),
     ]
 
     private static let timePresets: [Preset] = {

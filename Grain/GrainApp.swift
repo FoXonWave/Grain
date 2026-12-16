@@ -438,7 +438,9 @@ private struct MainView: View {
                     sectionTitle(tr(group.title))
                     LazyVGrid(columns: columns, spacing: 12) {
                         ForEach(group.items, id: \.name) { item in
-                            WallpaperCard(name: item.name, wallpaper: item.wallpaper,
+                            let parts = item.name.components(separatedBy: " · ")
+                            WallpaperCard(name: parts.last ?? item.name, wallpaper: item.wallpaper,
+                                          subtitle: parts.count > 1 ? parts.first : nil,
                                           selected: !timePreset && item.wallpaper == wallpaper) {
                                 choose(item.wallpaper)
                             }
