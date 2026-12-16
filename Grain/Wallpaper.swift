@@ -173,7 +173,18 @@ struct Wallpaper: Equatable, Codable, Sendable {
                   grainLevelWhite: grainLevelWhite)
     }
 
-    static let presets: [(name: String, wallpaper: Wallpaper, accentIndex: Int)] = [
+    typealias Preset = (name: String, wallpaper: Wallpaper, accentIndex: Int)
+
+    static let presetGroups: [(title: String, items: [Preset])] = [
+        ("groupColors", colorPresets),
+        ("groupHolidays", holidayPresets),
+        ("groupSeasons", seasonPresets),
+        ("groupTime", timePresets)
+    ]
+
+    static let presets = presetGroups.flatMap(\.items)
+
+    private static let colorPresets: [Preset] = [
         ("Coral & Teal", Wallpaper([0xED625D, 0x42B6C6, 0xF79F88, 0xB2DFE6, 0x03232D], chaos: 0.50, grain: 0.50, seed: 42), 0),
         ("Midnight Aurora", Wallpaper([0x081426, 0x134E6F, 0x2EC4B6, 0x7B2CBF, 0x0B0F1A], chaos: 0.58, grain: 0.42, seed: 108), 2),
         ("Peach Horizon", Wallpaper([0xFF6B6B, 0xFFB56B, 0xFFE5B4, 0xC06C84, 0x2B193D], chaos: 0.42, grain: 0.48, seed: 217), 1),
@@ -187,15 +198,33 @@ struct Wallpaper: Equatable, Codable, Sendable {
         ("Abyssal Ink", Wallpaper([0x05070E, 0x0F1E3A, 0x1E3A5F, 0x3A86FF, 0x09111F], chaos: 0.44, grain: 0.38, seed: 1188), 3),
         ("Terracotta Sea", Wallpaper([0x1C2541, 0x3A506B, 0x5BC0BE, 0xE07A5F, 0xF2CC8F], chaos: 0.52, grain: 0.54, seed: 1337), 3),
         ("Ember & Slate", Wallpaper([0xF26B2B, 0x9CB3AA, 0x6C8B90, 0x34505F, 0x1D2A35], chaos: 0.50, grain: 0.50, seed: 1487), 0),
+    ]
+
+    private static let holidayPresets: [Preset] = [
         ("Christmas", Wallpaper([0xA61C2E, 0x1E6B3C, 0xD9A441, 0xF2E8CF, 0x0E3524], chaos: 0.56, grain: 0.50, seed: 1609), 2),
         ("Fireworks", Wallpaper([0xFF2E7E, 0xFFB020, 0x2BD9FE, 0x7C3AED, 0x0A0F2E], chaos: 0.64, grain: 0.54, seed: 1717), 0),
+    ]
+
+    private static let seasonPresets: [Preset] = [
         ("Spring", Wallpaper([0xF28BB4, 0x7CC46A, 0xFFD93D, 0x63B8E8, 0x1F7A4D], chaos: 0.40, grain: 0.44, seed: 1823), 0),
         ("Summer", Wallpaper([0xFFC53D, 0xFF7A59, 0x2EC4B6, 0x3A86FF, 0xFFF1D6], chaos: 0.52, grain: 0.50, seed: 1931), 1),
         ("Autumn", Wallpaper([0xD95D26, 0xA63D2F, 0xE9C46A, 0x6A7F3F, 0x3B2A20], chaos: 0.58, grain: 0.52, seed: 2039), 0),
-        ("Winter", Wallpaper([0xDFF4FF, 0x8EC9E8, 0x2A6FA1, 0x0F2A44, 0xB8C5D6], chaos: 0.34, grain: 0.46, seed: 2147), 2),
-    ] + dayPhases.map { phase in
-        (phase.name, timeOfDay(hour: phase.hour), phase.accent)
-    }
+        ("Winter", Wallpaper([0xDFF4FF, 0x8EC9E8, 0x2A6FA1, 0x0F2A44, 0xB8C5D6], chaos: 0.22, grain: 0.72, seed: 2147), 2),
+    ]
+
+    private static let timePresets: [Preset] = {
+        let settings: [(hour: Int, chaos: Double, grain: Double)] = [
+            (0, 0.35, 0.62), (5, 0.24, 0.27), (6, 0.39, 0.32), (9, 0.22, 0.24),
+            (12, 0.43, 0.30), (16, 0.38, 0.37), (17, 0.42, 0.45), (18, 0.61, 0.53),
+            (19, 0.49, 0.58), (20, 0.30, 0.51), (22, 0.36, 0.68)
+        ]
+        return settings.compactMap { setting in
+            guard let phase = dayPhases.first(where: { $0.hour == setting.hour }) else { return nil }
+            let art = Wallpaper(timePalettes[phase.hour], chaos: setting.chaos, grain: setting.grain,
+                                seed: 3001 + phase.hour * 97)
+            return (phase.name, art, phase.accent)
+        }
+    }()
 
     static let dayPhases: [(name: String, hour: Int, accent: Int)] = [
         ("Midnight", 0, 3), ("Late Night", 1, 2), ("Pre-dawn", 4, 2), ("Dawn", 5, 2),

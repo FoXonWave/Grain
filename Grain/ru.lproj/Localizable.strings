@@ -126,3 +126,8 @@
 "viewRelease" = "Открыть релиз";
 "updateError" = "Не удалось проверить обновления. Повторите попытку позже.";
 "upToDate" = "Установлена последняя версия Grain.";
+"groupDynamic" = "Динамические";
+"groupColors" = "Цвета";
+"groupHolidays" = "Праздники";
+"groupSeasons" = "Времена года";
+"groupTime" = "Время суток";

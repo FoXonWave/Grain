@@ -16,7 +16,7 @@
 "color" = "Color";
 "both" = "Both";
 "generate" = "Generate";
-"accent" = "macOS Accent";
+"accent" = "macOS Accent Color";
 "minutesValue" = "%d min";
 "hoursValue" = "%d h";
 "duration" = "%d h %d min";
@@ -126,3 +126,8 @@
 "viewRelease" = "View release";
 "updateError" = "Could not check for updates. Please try again later.";
 "upToDate" = "Grain is up to date.";
+"groupDynamic" = "Dynamic";
+"groupColors" = "Colors";
+"groupHolidays" = "Holidays";
+"groupSeasons" = "Seasons";
+"groupTime" = "Time";
