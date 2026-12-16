@@ -10,10 +10,12 @@ test "$(plutil -extract SUPublicEDKey raw "$info")" = "$("$tools/generate_keys" 
 grep -Fqx "## [$version]" CHANGELOG.md
 codesign --verify --deep --strict "$app"
 output=$(mktemp -d ".build/release-$version.XXXXXX")
-ditto -c -k --keepParent "$app" "$output/Grain.zip"
+.build/dmgenv/bin/dmgbuild -s Scripts/dmg-settings.py -D "app=$app" Grain "$output/Grain.dmg"
+hdiutil verify "$output/Grain.dmg"
 "$tools/generate_appcast" --account "$identifier" \
     --download-url-prefix "https://github.com/FoXonWave/Grain/releases/download/v$version/" "$output"
 test -s "$output/appcast.xml"
+grep -Fq "releases/download/v$version/Grain.dmg" "$output/appcast.xml"
 grep -q 'sparkle:edSignature=' "$output/appcast.xml"
 grep -q 'sparkle:bundleIdentifier' "$output/appcast.xml"
-printf 'Release v%s\n%s/Grain.zip\n%s/appcast.xml\n' "$version" "$output" "$output"
+printf 'Release v%s\n%s/Grain.dmg\n%s/appcast.xml\n' "$version" "$output" "$output"

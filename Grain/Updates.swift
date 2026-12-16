@@ -15,7 +15,7 @@ struct GrainRelease: Decodable {
     }
 
     var hasInstaller: Bool {
-        Set(assets.map(\.name)).isSuperset(of: ["Grain.zip", "appcast.xml"])
+        Set(assets.map(\.name)).isSuperset(of: ["Grain.dmg", "appcast.xml"])
     }
 
     func isNewer(than installed: String) -> Bool {

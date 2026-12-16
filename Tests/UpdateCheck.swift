@@ -8,7 +8,7 @@ final class MockRelease: URLProtocol {
     override func startLoading() {
         let url = request.url!
         let json = """
-        {"tag_name":"\(Self.tag)","body":"fallback","assets":[{"name":"Grain.zip"},{"name":"appcast.xml"}]}
+        {"tag_name":"\(Self.tag)","body":"fallback","assets":[{"name":"Grain.dmg"},{"name":"appcast.xml"}]}
         """
         let data = url.host == "api.github.com" ? json : "## [2.1.0]\n\nTest changes\n## [2.0]\nold"
         client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
@@ -30,6 +30,8 @@ final class MockRelease: URLProtocol {
         let first = try await check(false)
         guard case .available(let r, let text) = first.result, text == "Test changes", r.hasInstaller else { fatalError("release") }
         precondition(!r.isNewer(than: "2.1") && r.isNewer(than: "2.0.10"))
+        let incomplete = GrainRelease(tag_name: r.tag_name, body: nil, assets: [.init(name: "Grain.dmg")])
+        precondition(!incomplete.hasInstaller)
         first.skip(r)
         let second = try await check(false)
         guard case nil = second.result else { fatalError("skip") }
