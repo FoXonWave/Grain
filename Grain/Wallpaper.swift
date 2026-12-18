@@ -115,7 +115,7 @@ struct HSL {
 }
 
 struct Wallpaper: Hashable, Codable, Sendable {
-    static let colorRange = 2...7
+    static let colorRange = 2...12
     static let grainSizeRange: ClosedRange<Double> = 1...8
 
     var colors: [PaletteColor]

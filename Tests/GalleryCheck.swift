@@ -18,6 +18,9 @@ struct GalleryCheck {
         var art = developer[0].wallpaper
         let input = art.colors.map(\.hex).joined(separator: ",")
         precondition(art.importPalette(input))
+        let twelve = (0..<12).map { String(format: "#%06X", $0 * 0x12345) }.joined(separator: ",")
+        precondition(art.importPalette(twelve) && art.colors.count == 12)
+        precondition(!art.importPalette(twelve + ",#FFFFFF"))
         precondition(!art.importPalette(input + ",#FFFFFF"))
         let renderer = try await WallpaperRenderer.shared.value
         let size = PixelSize(width: 640, height: 360)
