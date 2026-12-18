@@ -404,7 +404,7 @@ private struct MainView: View {
             .accessibilityLabel(tr("generate"))
             .help(tr("generate"))
         }
-        .padding(.horizontal, 22).frame(height: 46)
+        .padding(.leading, 80).padding(.trailing, 22).frame(height: 28)
     }
 
     private func segments(_ titles: [String], selection: Binding<Int>) -> some View {
