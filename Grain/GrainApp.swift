@@ -333,6 +333,7 @@ private struct MainView: View {
             rule
             footer
         }
+        .ignoresSafeArea(.container, edges: .top)
         .background(Studio.panel.ignoresSafeArea())
         .tint(accent)
         .buttonStyle(StudioButton())
