@@ -375,9 +375,10 @@ private struct MainView: View {
             Spacer(minLength: 24).contentShape(Rectangle()).gesture(WindowDragGesture())
             headerActions.buttonStyle(.plain)
         }
-        .padding(.horizontal, 22)
+        .padding(.leading, 78)
+        .padding(.trailing, 10)
         .frame(maxWidth: .infinity)
-        .frame(height: 33.5)
+        .frame(height: 37.5)
         .background(Studio.panel)
         .overlay(alignment: .bottom) { rule }
     }
