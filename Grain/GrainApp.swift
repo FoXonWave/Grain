@@ -392,6 +392,7 @@ private struct MainView: View {
                 naming = true
             } label: {
                 Image(systemName: favorites.contains { $0.wallpaper == wallpaper } ? "heart.fill" : "heart")
+                    .frame(width: 36, height: 28)
             }
             .help(tr("favorite"))
             .accessibilityLabel(tr("favorite"))
@@ -414,7 +415,7 @@ private struct MainView: View {
                 }
             } label: {
                 Image(systemName: "dice").font(.system(size: 14))
-                    .frame(width: 30, height: 28)
+                    .frame(width: 36, height: 28)
                     .foregroundStyle(.white)
                     .background(accent, in: .rect(cornerRadius: 7))
             }
