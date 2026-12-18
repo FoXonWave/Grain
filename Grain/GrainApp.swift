@@ -262,6 +262,7 @@ private struct MainView: View {
     @AppStorage("timeHour") private var timeHour = 12
     @AppStorage("timeShift") private var timeShift = 0
     @AppStorage("editorTab") private var tab = 0
+    @AppStorage("showPreview") private var showPreview = true
     @AppStorage("autoHue1") private var hue1 = 0.0
     @AppStorage("autoHue2") private var hue2 = 0.5
     @AppStorage("autoSaturation1") private var sat1 = 0.5
@@ -315,9 +316,11 @@ private struct MainView: View {
         GeometryReader { geometry in
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
-                    WallpaperPreview(wallpaper: wallpaper, size: size, animated: animated,
-                                     speed: speed, fps: fps, clock: clock)
-                    Studio.line.frame(width: 1)
+                    if showPreview {
+                        WallpaperPreview(wallpaper: wallpaper, size: size, animated: animated,
+                                         speed: speed, fps: fps, clock: clock)
+                        Studio.line.frame(width: 1)
+                    }
                     VStack(spacing: 0) {
                         segments([tr("editor"), tr("preset"), tr("favorites")], selection: $tab)
                             .padding(.horizontal, 15).padding(.vertical, 16)
@@ -327,7 +330,9 @@ private struct MainView: View {
                         case 2: favoritesPanel
                         default: inspector
                         }
-                    }.frame(width: 316)
+                    }
+                    .frame(width: showPreview ? 316 : nil)
+                    .frame(maxWidth: showPreview ? nil : .infinity, maxHeight: .infinity)
                 }
                 rule
                 footer
@@ -385,6 +390,14 @@ private struct MainView: View {
 
     private var headerActions: some View {
         HStack(spacing: 9) {
+            Button { showPreview.toggle() } label: {
+                Image(systemName: showPreview ? "rectangle.split.2x1" : "rectangle")
+                    .frame(width: 36, height: 28)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.tint)
+            .accessibilityLabel(tr(showPreview ? "hidePreview" : "showPreview"))
+            .help(tr(showPreview ? "hidePreview" : "showPreview"))
             AppearanceMenu()
             LanguageMenu()
             Button {
@@ -454,7 +467,7 @@ private struct MainView: View {
         Wallpaper.accent(PaletteColor(color: Color(nsColor: .controlAccentColor)) ?? wallpaper.interfaceAccent)
     }
 
-    private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible())]
+    private var columns: [GridItem] { [GridItem(.adaptive(minimum: 125, maximum: 260), spacing: 10)] }
 
     private var presets: some View {
         ScrollView {
@@ -585,43 +598,77 @@ private struct MainView: View {
 
     private var inspector: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                palette
-                rule
-                Toggle(tr("advanced"), isOn: $advanced)
-                    .toggleStyle(.switch).controlSize(.small).font(.subheadline)
-                VStack(spacing: 11) {
-                    sectionTitle(tr("texture"))
-                    sliderRow(tr("chaos"), editable.chaos, 0...1)
-                    sliderRow(tr("grain"), editable.grain, 0...1)
-                    if advanced {
-                        sliderRow(tr("grainSize"), editable.grainSize, Wallpaper.grainSizeRange, step: 0.05, units: " px", mult: 1)
-                        sliderRow(tr("density"), editable.grainDensity, 0...1, step: 0.001)
-                        sliderRow(tr("variance"), editable.grainVariance, 0...1)
-                        rule
-                        sectionTitle(tr("levels"))
-                        sliderRow(tr("shadows"), editable.grainLevelBlack, 0...0.85)
-                        sliderRow(tr("gamma"), editable.grainLevelGamma, 0.2...3, step: 0.05, units: "×", mult: 1)
-                        sliderRow(tr("highlights"), editable.grainLevelWhite, 0.1...1)
+            if showPreview {
+                VStack(alignment: .leading, spacing: 20) {
+                    palette
+                    rule
+                    Toggle(tr("advanced"), isOn: $advanced)
+                        .toggleStyle(.switch).controlSize(.small).font(.subheadline)
+                    textureSettings
+                    rule
+                    compositionSettings
+                }
+                .padding(20)
+            } else {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 340, maximum: 900), spacing: 14)],
+                          alignment: .leading, spacing: 14) {
+                    inspectorCard {
+                        palette
+                    }
+                    inspectorCard {
+                        Toggle(tr("advanced"), isOn: $advanced)
+                            .toggleStyle(.switch).controlSize(.small).font(.subheadline)
+                        textureSettings
+                    }
+                    inspectorCard {
+                        compositionSettings
                     }
                 }
+                .padding(16)
+            }
+        }
+    }
+
+    private var textureSettings: some View {
+        VStack(spacing: 11) {
+            sectionTitle(tr("texture"))
+            sliderRow(tr("chaos"), editable.chaos, 0...1)
+            sliderRow(tr("grain"), editable.grain, 0...1)
+            if advanced {
+                sliderRow(tr("grainSize"), editable.grainSize, Wallpaper.grainSizeRange, step: 0.05, units: " px", mult: 1)
+                sliderRow(tr("density"), editable.grainDensity, 0...1, step: 0.001)
+                sliderRow(tr("variance"), editable.grainVariance, 0...1)
                 rule
-                VStack(spacing: 8) {
-                    sectionTitle(tr("layout"))
-                    HStack {
-                        NumericField(title: tr("seed"), value: editable.seed, range: 1...99_998)
-                            .frame(width: 76)
-                        Button { editable.wrappedValue.shuffle() } label: {
-                            Label(tr("shuffle"), systemImage: "shuffle").frame(maxWidth: .infinity)
-                        }
-                    }
-                    if advanced {
-                        Slider(value: integer(editable.seed), in: 1...99_998) { Text(tr("layout")) }.labelsHidden()
-                    }
+                sectionTitle(tr("levels"))
+                sliderRow(tr("shadows"), editable.grainLevelBlack, 0...0.85)
+                sliderRow(tr("gamma"), editable.grainLevelGamma, 0.2...3, step: 0.05, units: "×", mult: 1)
+                sliderRow(tr("highlights"), editable.grainLevelWhite, 0.1...1)
+            }
+        }
+    }
+
+    private var compositionSettings: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            sectionTitle(tr("layout"))
+            HStack {
+                NumericField(title: tr("seed"), value: editable.seed, range: 1...99_998)
+                    .frame(width: 76)
+                Button { editable.wrappedValue.shuffle() } label: {
+                    Label(tr("shuffle"), systemImage: "shuffle").frame(maxWidth: .infinity)
                 }
             }
-            .padding(20)
+            if advanced {
+                Slider(value: integer(editable.seed), in: 1...99_998) { Text(tr("layout")) }.labelsHidden()
+            }
         }
+    }
+
+    private func inspectorCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 14, content: content)
+            .padding(16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(.primary.opacity(0.035), in: .rect(cornerRadius: 12))
+            .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Studio.line) }
     }
 
     private func integer(_ binding: Binding<Int>) -> Binding<Double> {
@@ -670,27 +717,37 @@ private struct MainView: View {
                     editable.colors.wrappedValue.append(PaletteColor(UInt32.random(in: 0...0xFFFFFF)))
                 }.disabled(wallpaper.colors.count >= Wallpaper.colorRange.upperBound)
             }
-            ForEach(Array(wallpaper.colors.enumerated()), id: \.element.id) { index, color in
-                PaletteRow(color: Binding(get: {
-                    wallpaper.colors.first { $0.id == color.id } ?? color
-                }, set: { value in
-                    if let i = wallpaper.colors.firstIndex(where: { $0.id == color.id }) {
-                        editable.wrappedValue.colors[i].update(from: value)
-                    }
-                }), usage: Binding(get: {
-                    wallpaper.colors.first { $0.id == color.id }?.usage ?? color.usage
-                }, set: { value in
-                    if let i = wallpaper.colors.firstIndex(where: { $0.id == color.id }) {
-                        editable.wrappedValue.colors[i].updateUsage(to: value)
-                    }
-                }), index: index, canRemove: wallpaper.colors.count > 2, showsUsage: advanced) {
-                    editable.wrappedValue.colors.removeAll { $0.id == color.id }
+            if showPreview {
+                paletteRows
+            } else {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 220, maximum: 360), spacing: 10)], spacing: 10) {
+                    paletteRows
                 }
-                .contextMenu {
-                    Button(tr("up")) { editable.wrappedValue.colors.swapAt(index, index - 1) }.disabled(index == 0)
-                    Button(tr("down")) { editable.wrappedValue.colors.swapAt(index, index + 1) }
-                        .disabled(index == wallpaper.colors.count - 1)
+            }
+        }
+    }
+
+    private var paletteRows: some View {
+        ForEach(Array(wallpaper.colors.enumerated()), id: \.element.id) { index, color in
+            PaletteRow(color: Binding(get: {
+                wallpaper.colors.first { $0.id == color.id } ?? color
+            }, set: { value in
+                if let i = wallpaper.colors.firstIndex(where: { $0.id == color.id }) {
+                    editable.wrappedValue.colors[i].update(from: value)
                 }
+            }), usage: Binding(get: {
+                wallpaper.colors.first { $0.id == color.id }?.usage ?? color.usage
+            }, set: { value in
+                if let i = wallpaper.colors.firstIndex(where: { $0.id == color.id }) {
+                    editable.wrappedValue.colors[i].updateUsage(to: value)
+                }
+            }), index: index, canRemove: wallpaper.colors.count > 2, showsUsage: advanced) {
+                editable.wrappedValue.colors.removeAll { $0.id == color.id }
+            }
+            .contextMenu {
+                Button(tr("up")) { editable.wrappedValue.colors.swapAt(index, index - 1) }.disabled(index == 0)
+                Button(tr("down")) { editable.wrappedValue.colors.swapAt(index, index + 1) }
+                    .disabled(index == wallpaper.colors.count - 1)
             }
         }
     }

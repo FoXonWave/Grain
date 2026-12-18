@@ -7,6 +7,8 @@
 "favorites" = "Favorites";
 "failure" = "Action failed";
 "subtitle" = "Wallpaper editor";
+"hidePreview" = "Hide preview";
+"showPreview" = "Show preview";
 "favorite" = "Add to Favorites";
 "name" = "Name";
 "cancel" = "Cancel";
