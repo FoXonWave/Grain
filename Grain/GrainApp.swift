@@ -719,7 +719,7 @@ private struct MainView: View {
                 .help(tr("autoHint"))
             Button(action: apply) {
                 Label(tr("apply"), systemImage: "desktopcomputer")
-            }.disabled(automatic || desktop.isStarting)
+            }.fixedSize().disabled(automatic || desktop.isStarting)
         }
         .padding(.horizontal, 22).frame(height: 60)
     }
