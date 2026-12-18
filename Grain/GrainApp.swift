@@ -334,7 +334,7 @@ private struct MainView: View {
             }
             .overlay(alignment: .top) {
                 header
-                    .offset(y: -geometry.safeAreaInsets.top)
+                    .offset(y: -geometry.safeAreaInsets.top - 1.5)
             }
         }
         .background(Studio.panel.ignoresSafeArea())
@@ -377,7 +377,7 @@ private struct MainView: View {
         }
         .padding(.horizontal, 22)
         .frame(maxWidth: .infinity)
-        .frame(height: 28)
+        .frame(height: 33.5)
         .background(Studio.panel)
         .overlay(alignment: .bottom) { rule }
     }
