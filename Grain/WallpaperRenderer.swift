@@ -70,7 +70,7 @@ final class WallpaperRenderer: Sendable {
                 meshMaxEdge: Int? = nil) async throws -> CGImage {
         try Task.checkCancellation()
         guard (1...8192).contains(size.width), (1...8192).contains(size.height),
-              (2...6).contains(wallpaper.colors.count) else { throw RenderError.renderFailed }
+              Wallpaper.colorRange.contains(wallpaper.colors.count) else { throw RenderError.renderFailed }
         let stride = size.width * 4
         let byteCount = stride * size.height
         guard let output = device.makeBuffer(length: byteCount, options: .storageModeShared),

@@ -645,7 +645,7 @@ private struct MainView: View {
                     }
                 tool("plus", tr("addColor")) {
                     editable.colors.wrappedValue.append(PaletteColor(UInt32.random(in: 0...0xFFFFFF)))
-                }.disabled(wallpaper.colors.count >= 6)
+                }.disabled(wallpaper.colors.count >= Wallpaper.colorRange.upperBound)
             }
             ForEach(Array(wallpaper.colors.enumerated()), id: \.element.id) { index, color in
                 PaletteRow(color: Binding(get: {

@@ -60,7 +60,7 @@
 "wheel" = "Auto palette";
 "create" = "Create palette";
 "importPalette" = "Import palette";
-"importHint" = "Coolors URL or 2-6 HEX colors";
+"importHint" = "Coolors URL or 2-7 HEX colors";
 "invalid" = "Check the color count and format";
 "import" = "Import";
 "addColor" = "Add color";

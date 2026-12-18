@@ -111,6 +111,7 @@ struct HSL {
 }
 
 struct Wallpaper: Equatable, Codable, Sendable {
+    static let colorRange = 2...7
     static let grainSizeRange: ClosedRange<Double> = 1...8
 
     var colors: [PaletteColor]
@@ -159,7 +160,7 @@ struct Wallpaper: Equatable, Codable, Sendable {
         let grainLevelGamma = try values.decodeIfPresent(Double.self, forKey: .grainLevelGamma) ?? 1
         let grainLevelWhite = try values.decodeIfPresent(Double.self, forKey: .grainLevelWhite) ?? 1
         let seed = try values.decode(Int.self, forKey: .seed)
-        guard (2...6).contains(colors.count), (0...1).contains(chaos), (0...1).contains(grain),
+        guard Wallpaper.colorRange.contains(colors.count), (0...1).contains(chaos), (0...1).contains(grain),
               Self.grainSizeRange.contains(grainSize), (0...1).contains(grainDensity),
               (0...1).contains(grainVariance), (0...1).contains(grainLevelBlack),
               (0.05...5).contains(grainLevelGamma), (0...1).contains(grainLevelWhite),
@@ -437,7 +438,7 @@ struct Wallpaper: Equatable, Codable, Sendable {
         }
         let tokens = source.split { $0.isWhitespace || ",;-".contains($0) }
         let palette = tokens.compactMap { PaletteColor(hex: String($0)) }
-        guard tokens.count == palette.count, (2...6).contains(palette.count) else { return false }
+        guard tokens.count == palette.count, Wallpaper.colorRange.contains(palette.count) else { return false }
 
         colors = palette
         for item in query {

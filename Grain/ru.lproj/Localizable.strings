@@ -60,7 +60,7 @@
 "wheel" = "Автопалитра";
 "create" = "Создать палитру";
 "importPalette" = "Импорт палитры";
-"importHint" = "Ссылка Coolors или 2-6 HEX-цветов";
+"importHint" = "Ссылка Coolors или 2-7 HEX-цветов";
 "invalid" = "Проверьте количество и формат цветов";
 "import" = "Импортировать";
 "addColor" = "Добавить цвет";
