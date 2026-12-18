@@ -33,14 +33,6 @@ struct GrainApp: App {
             MainView(desktop: desktop, automatic: $automatic, wallpaper: $wallpaper, favorites: $favorites,
                      rotation: $rotation, selecting: $selecting, randomOrder: $randomOrder, onLock: $onLock, minutes: $minutes, source: source, hour: hour)
                 .frame(minWidth: 900, minHeight: 680)
-                .toolbar {
-                    ToolbarItem(placement: .navigation) {
-                        HStack(spacing: 8) {
-                            Text("Grain").font(.system(size: 18, weight: .bold, design: .serif))
-                            Text(tr("subtitle")).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
-                        }
-                    }
-                }
                 .environment(\.locale, Locale(identifier: language.rawValue))
                 .id(language)
                 .preferredColorScheme(appearance.scheme)
@@ -53,7 +45,7 @@ struct GrainApp: App {
                         .preferredColorScheme(appearance.scheme)
                 }
         }
-        .windowToolbarStyle(.unifiedCompact)
+        .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1120, height: 750)
         .onChange(of: FavoriteSchedule.Options(enabled: rotation, onLock: onLock, minutes: minutes), initial: true) { _, options in
             schedule.configure(options, action: rotate)
@@ -320,35 +312,34 @@ private struct MainView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                WallpaperPreview(wallpaper: wallpaper, size: size, animated: animated,
-                                 speed: speed, fps: fps, clock: clock)
-                Studio.line.frame(width: 1)
-                VStack(spacing: 0) {
-                    segments([tr("editor"), tr("preset"), tr("favorites")], selection: $tab)
-                        .padding(.horizontal, 15).padding(.vertical, 16)
-                    rule
-                    switch tab {
-                    case 1: presets
-                    case 2: favoritesPanel
-                    default: inspector
-                    }
-                }.frame(width: 316)
+        GeometryReader { geometry in
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    WallpaperPreview(wallpaper: wallpaper, size: size, animated: animated,
+                                     speed: speed, fps: fps, clock: clock)
+                    Studio.line.frame(width: 1)
+                    VStack(spacing: 0) {
+                        segments([tr("editor"), tr("preset"), tr("favorites")], selection: $tab)
+                            .padding(.horizontal, 15).padding(.vertical, 16)
+                        rule
+                        switch tab {
+                        case 1: presets
+                        case 2: favoritesPanel
+                        default: inspector
+                        }
+                    }.frame(width: 316)
+                }
+                rule
+                footer
             }
-            rule
-            footer
+            .overlay(alignment: .top) {
+                header
+                    .offset(y: -geometry.safeAreaInsets.top)
+            }
         }
         .background(Studio.panel.ignoresSafeArea())
         .tint(accent)
         .buttonStyle(StudioButton())
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                headerActions.buttonStyle(.plain)
-            }
-        }
-        .toolbarBackground(Studio.panel, for: .windowToolbar)
-        .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
         .onChange(of: wallpaper) { status = "" }
         .onChange(of: size) { _, value in
             Studio.save(value, key: "wallpaperSizeJSON")
@@ -376,6 +367,20 @@ private struct MainView: View {
     }
 
     private var rule: some View { Studio.line.frame(height: 1) }
+
+    private var header: some View {
+        HStack(spacing: 9) {
+            Text("Grain").font(.system(size: 18, weight: .bold, design: .serif))
+            Text(tr("subtitle")).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+            Spacer(minLength: 24).contentShape(Rectangle()).gesture(WindowDragGesture())
+            headerActions.buttonStyle(.plain)
+        }
+        .padding(.horizontal, 22)
+        .frame(maxWidth: .infinity)
+        .frame(height: 28)
+        .background(Studio.panel)
+        .overlay(alignment: .bottom) { rule }
+    }
 
     private var headerActions: some View {
         HStack(spacing: 9) {
