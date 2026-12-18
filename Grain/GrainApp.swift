@@ -344,7 +344,7 @@ private struct MainView: View {
         .buttonStyle(StudioButton())
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                headerActions
+                headerActions.buttonStyle(.plain)
             }
         }
         .toolbarBackground(Studio.panel, for: .windowToolbar)
@@ -408,8 +408,11 @@ private struct MainView: View {
                 }
             } label: {
                 Image(systemName: "dice").font(.system(size: 14))
+                    .frame(width: 30, height: 28)
+                    .foregroundStyle(.white)
+                    .background(accent, in: .rect(cornerRadius: 7))
             }
-            .buttonStyle(StudioButton(primary: true))
+            .buttonStyle(.plain)
             .accessibilityLabel(tr("generate"))
             .help(tr("generate"))
         }
