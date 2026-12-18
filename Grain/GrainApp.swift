@@ -699,15 +699,18 @@ private struct MainView: View {
             Spacer(minLength: 0)
             Text(status).font(.caption).foregroundStyle(.secondary).lineLimit(1).layoutPriority(-1)
             Button { motion = true } label: {
-                Label(animated ? tr("dynamic") : tr("static"), systemImage: animated ? "waveform" : "photo")
-            }.popover(isPresented: $motion) {
+                ViewThatFits(in: .horizontal) {
+                    Label(animated ? tr("dynamic") : tr("static"), systemImage: animated ? "waveform" : "photo").fixedSize()
+                    Image(systemName: animated ? "waveform" : "photo")
+                }
+            }.accessibilityLabel(animated ? tr("dynamic") : tr("static")).popover(isPresented: $motion) {
                 VStack(spacing: 14) {
                     Toggle(tr("motion"), isOn: $animated).toggleStyle(.switch)
                     sliderRow(tr("speed"), $speed, 0.2...3, step: 0.1, units: "×", mult: 1)
                     sliderRow(tr("fps"), $fps, 1...120, step: 1, units: " FPS", mult: 1)
                 }.padding(18).frame(width: 275).tint(accent)
             }
-            Toggle(tr("auto"), isOn: $automatic).toggleStyle(.switch).controlSize(.small)
+            Toggle(tr("auto"), isOn: $automatic).toggleStyle(.switch).controlSize(.small).fixedSize()
                 .help(tr("autoHint"))
             Button(action: apply) {
                 Label(tr("apply"), systemImage: "desktopcomputer")

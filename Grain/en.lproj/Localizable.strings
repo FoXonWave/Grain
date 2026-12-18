@@ -30,7 +30,7 @@
 "interval" = "Interval";
 "intervalMinutes" = "Interval in minutes";
 "minutes" = "Minutes";
-"rotationHint" = "Desktop wallpapers rotate even when Auto is off.";
+"rotationHint" = "Desktop wallpapers rotate even when Apply on change is off.";
 "select" = "Select for rotation";
 "paused" = "Rotation paused. Select wallpapers to continue.";
 "empty" = "No favorites yet";
@@ -75,7 +75,7 @@
 "motion" = "Dynamic wallpaper";
 "speed" = "Animation speed";
 "fps" = "Frame rate";
-"auto" = "Auto";
+"auto" = "Apply on change";
 "autoHint" = "Apply changes to the desktop immediately";
 "apply" = "Apply";
 "noScreen" = "Display unavailable";
