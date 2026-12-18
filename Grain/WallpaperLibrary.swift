@@ -1,5 +1,33 @@
 import SwiftUI
 
+@MainActor
+final class ThumbnailCache {
+    static let shared = ThumbnailCache()
+    private var images: [Wallpaper: CGImage] = [:]
+    private var order: [Wallpaper] = []
+    private var pending: [Wallpaper: Task<CGImage?, Never>] = [:]
+
+    subscript(_ wallpaper: Wallpaper) -> CGImage? { images[wallpaper] }
+
+    func image(for wallpaper: Wallpaper) async -> CGImage? {
+        if let image = images[wallpaper] { return image }
+        if let task = pending[wallpaper] { return await task.value }
+        let task = Task.detached(priority: .utility) { () -> CGImage? in
+            let size = PixelSize(width: 256, height: 144)
+            return try? await WallpaperRenderer.shared.value.render(wallpaper, size: size, aspect: size.aspect)
+        }
+        pending[wallpaper] = task
+        let image = await task.value
+        pending[wallpaper] = nil
+        if let image {
+            if order.count >= 192 { images.removeValue(forKey: order.removeFirst()) }
+            images[wallpaper] = image
+            order.append(wallpaper)
+        }
+        return image
+    }
+}
+
 struct WallpaperCard: View {
     let name: String
     let wallpaper: Wallpaper
@@ -7,7 +35,7 @@ struct WallpaperCard: View {
     let selected: Bool
     let action: () -> Void
 
-    @State private var thumbnail: CGImage?
+    @State private var thumbnail: (key: Wallpaper, image: CGImage)?
 
     private var cardDescription: String {
         ([name] + (subtitle.map { [$0] } ?? [])
@@ -18,7 +46,7 @@ struct WallpaperCard: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 0) {
                 GeometryReader { geometry in
-                    if let thumbnail {
+                    if let thumbnail = thumbnail?.key == wallpaper ? thumbnail?.image : ThumbnailCache.shared[wallpaper] {
                         Image(decorative: thumbnail, scale: 1)
                             .resizable()
                             .interpolation(.high)
@@ -26,8 +54,7 @@ struct WallpaperCard: View {
                             .frame(width: geometry.size.width, height: geometry.size.height)
                             .clipped()
                     } else {
-                        LinearGradient(colors: wallpaper.colors.map(\.color),
-                                       startPoint: .topLeading, endPoint: .bottomTrailing)
+                        Color.primary.opacity(0.04)
                     }
                 }
                 .aspectRatio(16.0 / 9.0, contentMode: .fit)
@@ -36,7 +63,7 @@ struct WallpaperCard: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(name)
                         .font(.system(size: 11, weight: .medium))
-                        .lineLimit(subtitle == nil ? 1 : 2, reservesSpace: subtitle != nil)
+                        .lineLimit(2, reservesSpace: true)
                         .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
 
                     if let subtitle {
@@ -71,14 +98,9 @@ struct WallpaperCard: View {
         .accessibilityValue(cardDescription)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .task(id: wallpaper) {
-            do {
-                let renderer = try await WallpaperRenderer.shared.value
-                let size = PixelSize(width: 192, height: 108)
-                let image = try await renderer.render(wallpaper, size: size, aspect: size.aspect)
-                if !Task.isCancelled { thumbnail = image }
-            } catch {
-                if !Task.isCancelled { thumbnail = nil }
-            }
+            guard !Task.isCancelled, let image = await ThumbnailCache.shared.image(for: wallpaper),
+                  !Task.isCancelled else { return }
+            thumbnail = (wallpaper, image)
         }
     }
 }

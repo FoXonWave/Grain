@@ -1,12 +1,16 @@
 import AppKit
 import SwiftUI
 
-struct PaletteColor: Identifiable, Equatable, Codable, Sendable {
+struct PaletteColor: Identifiable, Hashable, Codable, Sendable {
     let id = UUID()
     private(set) var value: UInt32
 
     static func == (left: PaletteColor, right: PaletteColor) -> Bool {
         left.value == right.value
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(value)
     }
 
     mutating func update(from color: PaletteColor) {
@@ -110,7 +114,7 @@ struct HSL {
     }
 }
 
-struct Wallpaper: Equatable, Codable, Sendable {
+struct Wallpaper: Hashable, Codable, Sendable {
     static let colorRange = 2...7
     static let grainSizeRange: ClosedRange<Double> = 1...8
 

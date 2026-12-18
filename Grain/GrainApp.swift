@@ -440,9 +440,8 @@ private struct MainView: View {
 
     private var presets: some View {
         ScrollView {
-            LazyVStack(spacing: 14) {
-                sectionTitle(tr("groupDynamic"))
-                LazyVGrid(columns: columns, spacing: 12) {
+            LazyVGrid(columns: columns, spacing: 12) {
+                Section {
                     WallpaperCard(name: "Time", wallpaper: .timeOfDay(hour: effectiveHour), selected: timePreset) {
                         rotation = false
                         timePreset = true
@@ -451,12 +450,13 @@ private struct MainView: View {
                     WallpaperCard(name: tr("accent"), wallpaper: systemPreset, selected: !timePreset && systemPreset == wallpaper) {
                         choose(systemPreset)
                     }
+                } header: {
+                    sectionTitle(tr("groupDynamic"))
+                } footer: {
+                    if timePreset { timeControls }
                 }
-                if timePreset { timeControls }
                 ForEach(Wallpaper.presetGroups, id: \.title) { group in
-                    rule
-                    sectionTitle(tr(group.title))
-                    LazyVGrid(columns: columns, spacing: 12) {
+                    Section {
                         ForEach(group.items, id: \.name) { item in
                             let parts = item.name.components(separatedBy: " · ")
                             WallpaperCard(name: parts.last ?? item.name, wallpaper: item.wallpaper,
@@ -464,6 +464,11 @@ private struct MainView: View {
                                           selected: !timePreset && item.wallpaper == wallpaper) {
                                 choose(item.wallpaper)
                             }
+                        }
+                    } header: {
+                        VStack(spacing: 14) {
+                            rule
+                            sectionTitle(tr(group.title))
                         }
                     }
                 }
