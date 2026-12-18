@@ -29,7 +29,7 @@ struct GrainApp: App {
     @Environment(\.openWindow) private var openWindow
 
     var body: some Scene {
-        Window("Grain", id: "main") {
+        Window("", id: "main") {
             MainView(desktop: desktop, automatic: $automatic, wallpaper: $wallpaper, favorites: $favorites,
                      rotation: $rotation, selecting: $selecting, randomOrder: $randomOrder, onLock: $onLock, minutes: $minutes, source: source, hour: hour)
                 .frame(minWidth: 900, minHeight: 680)
@@ -343,7 +343,7 @@ private struct MainView: View {
         .tint(accent)
         .buttonStyle(StudioButton())
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
+            ToolbarItem(placement: .primaryAction) {
                 headerActions.buttonStyle(.plain)
             }
         }
