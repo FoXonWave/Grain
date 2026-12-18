@@ -182,6 +182,7 @@ struct Wallpaper: Hashable, Codable, Sendable {
 
     static let presetGroups: [(title: String, items: [Preset])] = [
         ("groupColors", colorPresets),
+        ("groupColorful", colorfulPresets),
         ("groupHolidays", holidayPresets),
         ("groupSeasons", seasonPresets),
         ("groupTime", timePresets),
@@ -192,6 +193,7 @@ struct Wallpaper: Hashable, Codable, Sendable {
 
     private static let colorPresets: [Preset] = [
         ("Coral & Teal", Wallpaper([0xED625D, 0x42B6C6, 0xF79F88, 0xB2DFE6, 0x03232D], chaos: 0.50, grain: 0.50, seed: 42), 0),
+        ("Starry Night Cobalt", Wallpaper([0x122B52, 0x1B4F91, 0x2F6F96, 0xF4C541, 0xE8A33D], chaos: 0.63, grain: 0.58, seed: 1889), 3),
         ("Midnight Aurora", Wallpaper([0x081426, 0x134E6F, 0x2EC4B6, 0x7B2CBF, 0x0B0F1A], chaos: 0.58, grain: 0.42, seed: 108), 2),
         ("Peach Horizon", Wallpaper([0xFF6B6B, 0xFFB56B, 0xFFE5B4, 0xC06C84, 0x2B193D], chaos: 0.42, grain: 0.48, seed: 217), 1),
         ("Nordic Frost", Wallpaper([0x1B263B, 0x415A77, 0x778DA9, 0xA9D6E5, 0x0D1B2A], chaos: 0.36, grain: 0.40, seed: 314), 2),
@@ -206,6 +208,17 @@ struct Wallpaper: Hashable, Codable, Sendable {
         ("Ember & Slate", Wallpaper([0xF26B2B, 0x9CB3AA, 0x6C8B90, 0x34505F, 0x1D2A35], chaos: 0.50, grain: 0.50, seed: 1487), 0),
     ]
 
+    private static let colorfulPresets: [Preset] = [
+        ("Fireworks", Wallpaper([0xFF2E7E, 0xFFB020, 0x2BD9FE, 0x7C3AED, 0x0A0F2E], chaos: 0.64, grain: 0.54, seed: 1717), 0),
+        ("Laser Lime", Wallpaper([0xC6FF00, 0x006B45, 0x111029, 0x00FFC6, 0x843AFF], chaos: 0.72, grain: 0.41, seed: 8011), 0),
+        ("Magma Pop", Wallpaper([0xFF3B00, 0x500024, 0xFFCA00, 0xFA0067, 0x180013], chaos: 0.68, grain: 0.62, seed: 8059), 0),
+        ("Electric Reef", Wallpaper([0x02165B, 0x00F5FF, 0xFF5B39, 0x004CFF, 0x00FFA3], chaos: 0.54, grain: 0.35, seed: 8081), 1),
+        ("Ultraviolet Rush", Wallpaper([0x4200E9, 0xFF00AD, 0x130634, 0xC995FF, 0xFFF239], chaos: 0.81, grain: 0.51, seed: 8123), 1),
+        ("Tropic Punch", Wallpaper([0xFF1660, 0xFF8F00, 0xFFEA00, 0x006C60, 0x13FF79], chaos: 0.59, grain: 0.44, seed: 8167), 2),
+        ("Arcade Racer", Wallpaper([0xFF1431, 0x081329, 0x1558FF, 0xF4FAFF, 0x00BDFF], chaos: 0.48, grain: 0.39, seed: 8219), 4),
+        ("Prism Riot", Wallpaper([0xFF00CD, 0xFF6800, 0xFEFF38, 0x00EA6A, 0x00B5FF, 0x5D11FF, 0x210036], chaos: 0.86, grain: 0.57, seed: 8233), 0),
+    ]
+
     private static let holidayPresets: [Preset] = [
         ("Lunar New Year", Wallpaper([0x570719, 0xD71929, 0xFFB923, 0xFFE7A0, 0x921123], chaos: 0.59, grain: 0.44, seed: 4141), 2),
         ("Easter", Wallpaper([0xB9A6E5, 0xFFCFDD, 0xFFF0A3, 0xAFE4CA, 0x85B5D9], chaos: 0.25, grain: 0.29, seed: 4187), 0),
@@ -215,7 +228,6 @@ struct Wallpaper: Hashable, Codable, Sendable {
         ("Thanksgiving", Wallpaper([0x52231D, 0xBA4925, 0xE79026, 0xF5D79C, 0x626337], chaos: 0.46, grain: 0.63, seed: 1126), 2),
         ("Holi", Wallpaper([0xFA1688, 0x00BCD4, 0xFFD21B, 0x7C23C6, 0xFF6426, 0x68CB4A], chaos: 0.89, grain: 0.71, seed: 4327), 0),
         ("Christmas", Wallpaper([0xA61C2E, 0x1E6B3C, 0xD9A441, 0xF2E8CF, 0x0E3524], chaos: 0.56, grain: 0.50, seed: 1609), 2),
-        ("Fireworks", Wallpaper([0xFF2E7E, 0xFFB020, 0x2BD9FE, 0x7C3AED, 0x0A0F2E], chaos: 0.64, grain: 0.54, seed: 1717), 0),
     ]
 
     private static let seasonPresets: [Preset] = [
