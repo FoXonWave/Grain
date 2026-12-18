@@ -101,7 +101,20 @@ float3 meshColor(float2 uv, constant RenderParameters &parameters, constant floa
     float baseAngle = hash11(parameters.seed * 0.73f + 3.1f) * 6.28318530718f;
     float2 baseDir = float2(cos(baseAngle), sin(baseAngle));
     float baseGrad = clamp(dot(warped, baseDir) * 0.85f + 0.5f, 0.0f, 1.0f);
-    float3 col = mix(palette[count - 1].rgb, palette[0].rgb, smoothstep(0.05f, 0.95f, baseGrad));
+    float firstWeight = palette[0].w;
+    float lastWeight = palette[count - 1].w;
+    float baseAmount = smoothstep(0.05f, 0.95f, baseGrad);
+    float weightedFirst = baseAmount * firstWeight;
+    float weightedLast = (1.0f - baseAmount) * lastWeight;
+    float weightedBaseAmount = weightedFirst + weightedLast > 0.0001f
+        ? weightedFirst / (weightedFirst + weightedLast)
+        : baseAmount;
+    float3 col = mix(palette[count - 1].rgb, palette[0].rgb, weightedBaseAmount);
+    float totalWeight = 0.0f;
+    for (int i = 0; i < count; i++) {
+        totalWeight += palette[i].w;
+    }
+    float meanWeight = totalWeight > 0.0001f ? totalWeight / float(count) : 0.5f;
 
     int totalLayers = count + 3;
     for (int i = 0; i < totalLayers; i++) {
@@ -146,7 +159,8 @@ float3 meshColor(float2 uv, constant RenderParameters &parameters, constant floa
         mask = pow(clamp(mask, 0.0f, 1.0f), mix(1.35f, 1.05f, chaos));
 
         float strength = isAccent ? mix(0.62f, 0.88f, chaos) : mix(0.84f, 0.96f, rnd.y);
-        col = mix(col, palette[cIdx].rgb, clamp(mask * strength, 0.0f, 1.0f));
+        float weightScale = pow(palette[cIdx].w / meanWeight, 1.6f);
+        col = mix(col, palette[cIdx].rgb, clamp(mask * strength * weightScale, 0.0f, 1.0f));
     }
 
     float silk = (q.x * 0.55f + r.y * 0.45f) * mix(0.03f, 0.10f, chaos);

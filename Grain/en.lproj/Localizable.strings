@@ -64,6 +64,7 @@
 "invalid" = "Check the color count and format";
 "import" = "Import";
 "addColor" = "Add color";
+"colorUsage" = "Color usage";
 "up" = "Move up";
 "down" = "Move down";
 "saving" = "Saving…";

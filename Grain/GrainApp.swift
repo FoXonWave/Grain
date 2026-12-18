@@ -659,7 +659,13 @@ private struct MainView: View {
                     if let i = wallpaper.colors.firstIndex(where: { $0.id == color.id }) {
                         editable.wrappedValue.colors[i].update(from: value)
                     }
-                }), index: index, canRemove: wallpaper.colors.count > 2) {
+                }), usage: Binding(get: {
+                    wallpaper.colors.first { $0.id == color.id }?.usage ?? color.usage
+                }, set: { value in
+                    if let i = wallpaper.colors.firstIndex(where: { $0.id == color.id }) {
+                        editable.wrappedValue.colors[i].updateUsage(to: value)
+                    }
+                }), index: index, canRemove: wallpaper.colors.count > 2, showsUsage: advanced) {
                     editable.wrappedValue.colors.removeAll { $0.id == color.id }
                 }
                 .contextMenu {
@@ -1061,8 +1067,10 @@ private struct AutoPaletteWheel: View {
 
 private struct PaletteRow: View {
     @Binding var color: PaletteColor
+    @Binding var usage: Int
     let index: Int
     let canRemove: Bool
+    let showsUsage: Bool
     let remove: () -> Void
 
     @State private var hex = ""
@@ -1070,38 +1078,52 @@ private struct PaletteRow: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        HStack(spacing: 10) {
-            Button {
-                showingHSL.toggle()
-            } label: {
-                Capsule()
-                    .fill(color.color)
-                    .strokeBorder(.white.opacity(0.20))
-                    .frame(width: 42, height: 18)
-                    .padding(3).background(.primary.opacity(0.09), in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(tr("colorNumber", index + 1))
-            .help(tr("editColor"))
-            .popover(isPresented: $showingHSL, arrowEdge: .leading) {
-                HSLColorEditor(color: $color).buttonStyle(.automatic)
+        VStack(spacing: 3) {
+            HStack(spacing: 10) {
+                Button {
+                    showingHSL.toggle()
+                } label: {
+                    Capsule()
+                        .fill(color.color)
+                        .strokeBorder(.white.opacity(0.20))
+                        .frame(width: 42, height: 18)
+                        .padding(3).background(.primary.opacity(0.09), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tr("colorNumber", index + 1))
+                .help(tr("editColor"))
+                .popover(isPresented: $showingHSL, arrowEdge: .leading) {
+                    HSLColorEditor(color: $color).buttonStyle(.automatic)
+                }
+
+                TextField("HEX", text: $hex)
+                    .studioField()
+                    .focused($focused)
+                    .accessibilityLabel(tr("hex", index + 1))
+                    .onSubmit(commit)
+                    .onChange(of: focused) { _, active in if !active { commit() } }
+
+                Button(action: remove) {
+                    Image(systemName: "minus.circle")
+                        .foregroundStyle(.tint)
+                }
+                .buttonStyle(.borderless)
+                .disabled(!canRemove)
+                .help(tr("removeColor"))
+                .accessibilityLabel(tr("removeNumber", index + 1))
             }
 
-            TextField("HEX", text: $hex)
-                .studioField()
-                .focused($focused)
-                .accessibilityLabel(tr("hex", index + 1))
-                .onSubmit(commit)
-                .onChange(of: focused) { _, active in if !active { commit() } }
-
-            Button(action: remove) {
-                Image(systemName: "minus.circle")
-                    .foregroundStyle(.tint)
+            if showsUsage {
+                HStack {
+                    Text(tr("colorUsage"))
+                    Spacer()
+                    Text("\(usage)%").monospacedDigit().foregroundStyle(.secondary)
+                }.font(.system(size: 11, weight: .medium))
+                Slider(value: Binding(get: { Double(usage) }, set: { usage = Int($0.rounded()) }),
+                       in: 0...100, step: 1) { Text(tr("colorUsage")) }
+                    .labelsHidden()
+                    .controlSize(.small)
             }
-            .buttonStyle(.borderless)
-            .disabled(!canRemove)
-            .help(tr("removeColor"))
-            .accessibilityLabel(tr("removeNumber", index + 1))
         }
         .onChange(of: color, initial: true) { _, value in hex = value.hex }
     }

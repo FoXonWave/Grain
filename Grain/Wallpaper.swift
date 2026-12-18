@@ -4,36 +4,65 @@ import SwiftUI
 struct PaletteColor: Identifiable, Hashable, Codable, Sendable {
     let id = UUID()
     private(set) var value: UInt32
+    private(set) var usage: Int
 
     static func == (left: PaletteColor, right: PaletteColor) -> Bool {
-        left.value == right.value
+        left.value == right.value && left.usage == right.usage
     }
 
     func hash(into hasher: inout Hasher) {
         hasher.combine(value)
+        hasher.combine(usage)
     }
 
     mutating func update(from color: PaletteColor) {
         value = color.value
     }
 
-    init(_ value: UInt32) {
+    mutating func updateUsage(to usage: Int) {
+        self.usage = min(100, max(0, usage))
+    }
+
+    init(_ value: UInt32, usage: Int = 50) {
         self.value = value & 0xFFFFFF
+        self.usage = min(100, max(0, usage))
     }
 
     init(from decoder: Decoder) throws {
-        let container = try decoder.singleValueContainer()
-        let value = try container.decode(UInt32.self)
-        guard value <= 0xFFFFFF else {
-            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Expected a 24-bit RGB color")
+        if let container = try? decoder.singleValueContainer(),
+           let value = try? container.decode(UInt32.self) {
+            guard value <= 0xFFFFFF else {
+                throw DecodingError.dataCorruptedError(in: container, debugDescription: "Expected a 24-bit RGB color")
+            }
+            self.init(value)
+            return
         }
-        self.init(value)
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let value = try container.decode(UInt32.self, forKey: .value)
+        let usage = try container.decodeIfPresent(Int.self, forKey: .usage) ?? 50
+        guard value <= 0xFFFFFF else {
+            throw DecodingError.dataCorruptedError(forKey: .value, in: container,
+                                                   debugDescription: "Expected a 24-bit RGB color")
+        }
+        guard (0...100).contains(usage) else {
+            throw DecodingError.dataCorruptedError(forKey: .usage, in: container,
+                                                   debugDescription: "Expected color usage from 0 to 100")
+        }
+        self.init(value, usage: usage)
     }
 
     func encode(to encoder: Encoder) throws {
-        var container = encoder.singleValueContainer()
-        try container.encode(value)
+        if usage == 50 {
+            var container = encoder.singleValueContainer()
+            try container.encode(value)
+        } else {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(value, forKey: .value)
+            try container.encode(usage, forKey: .usage)
+        }
     }
+
+    private enum CodingKeys: String, CodingKey { case value, usage }
 
     init?(hex: String) {
         var digits = hex.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -55,7 +84,8 @@ struct PaletteColor: Identifiable, Hashable, Codable, Sendable {
     var hex: String { String(format: "#%06X", value) }
 
     var rgb: SIMD4<Float> {
-        SIMD4(Float(value >> 16), Float((value >> 8) & 255), Float(value & 255), 255) / 255
+        let channels = SIMD4(Float(value >> 16), Float((value >> 8) & 255), Float(value & 255), 255) / 255
+        return SIMD4(channels.x, channels.y, channels.z, Float(usage) / 100)
     }
 
     var color: Color {
@@ -130,7 +160,7 @@ struct Wallpaper: Hashable, Codable, Sendable {
     var seed: Int
 
     init(_ colors: [UInt32], chaos: Double, grain: Double, seed: Int) {
-        self.init(colors: colors.map(PaletteColor.init), chaos: chaos, grain: grain, seed: seed)
+        self.init(colors: colors.map { PaletteColor($0) }, chaos: chaos, grain: grain, seed: seed)
     }
 
     private init(colors: [PaletteColor], chaos: Double, grain: Double, seed: Int,
@@ -268,7 +298,11 @@ struct Wallpaper: Hashable, Codable, Sendable {
         ("Nordfox", Wallpaper([0x2E3440, 0xCDCECF, 0xB48EAD, 0xBF616A, 0xA3BE8C, 0x81A1C1, 0xEBCB8B], chaos: 0.54, grain: 0.39, seed: 13973), 6),
         ("Terafox", Wallpaper([0x152528, 0xE6EAEA, 0xAD5C7C, 0xE85C51, 0x7AA4A1, 0x5A93AA, 0xFDA47F], chaos: 0.65, grain: 0.46, seed: 14086), 2),
         ("Carbonfox", Wallpaper([0x161616, 0xF2F4F8, 0xBE95FF, 0xEE5396, 0x25BE6A, 0x78A9FF, 0x08BDBA], chaos: 0.45, grain: 0.53, seed: 14199), 3),
-    ]
+    ].map { preset in
+        var wallpaper = preset.1
+        wallpaper.colors[0].updateUsage(to: 80)
+        return (name: preset.0, wallpaper: wallpaper, accentIndex: preset.2)
+    }
 
     private static let holidayPresets: [Preset] = [
         ("Lunar New Year", Wallpaper([0x570719, 0xD71929, 0xFFB923, 0xFFE7A0, 0x921123], chaos: 0.59, grain: 0.44, seed: 4141), 2),

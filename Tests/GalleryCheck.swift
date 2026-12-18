@@ -7,7 +7,9 @@ struct GalleryCheck {
         let presets = Wallpaper.presets
         precondition(Set(presets.map(\.name)).count == presets.count)
         let developer = Wallpaper.presetGroups.first { $0.title == "groupDev" }!.items
-        precondition(developer.count == 47 && developer.allSatisfy { $0.wallpaper.colors.count == 7 })
+        precondition(developer.count == 47 && developer.allSatisfy {
+            $0.wallpaper.colors.count == 7 && $0.wallpaper.colors[0].usage == 80
+        })
         let cache = ThumbnailCache.shared
         for item in presets {
             let art = item.wallpaper
@@ -21,11 +23,29 @@ struct GalleryCheck {
         let twelve = (0..<12).map { String(format: "#%06X", $0 * 0x12345) }.joined(separator: ",")
         precondition(art.importPalette(twelve) && art.colors.count == 12)
         precondition(!art.importPalette(twelve + ",#FFFFFF"))
-        precondition(!art.importPalette(input + ",#FFFFFF"))
+        let legacyColor = try JSONDecoder().decode(PaletteColor.self, from: JSONEncoder().encode(UInt32(0xED625D)))
+        precondition(legacyColor.usage == 50)
+        var weightedColor = PaletteColor(0xED625D)
+        weightedColor.updateUsage(to: 80)
+        let restoredColor = try JSONDecoder().decode(PaletteColor.self, from: JSONEncoder().encode(weightedColor))
+        precondition(restoredColor.usage == 80 && restoredColor.value == weightedColor.value)
         let renderer = try await WallpaperRenderer.shared.value
         let size = PixelSize(width: 640, height: 360)
         let preview = try await renderer.render(art, size: size, aspect: size.aspect, meshMaxEdge: 320)
         precondition(preview.width == size.width)
+        var balanced = developer[0].wallpaper
+        balanced.colors[0].updateUsage(to: 50)
+        let weightedOutput = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "-weighted.png")
+        let balancedOutput = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "-balanced.png")
+        defer {
+            try? FileManager.default.removeItem(at: weightedOutput)
+            try? FileManager.default.removeItem(at: balancedOutput)
+        }
+        try await renderer.writePNG(developer[0].wallpaper, size: size, to: weightedOutput)
+        try await renderer.writePNG(balanced, size: size, to: balancedOutput)
+        let weightedPNG = try Data(contentsOf: weightedOutput)
+        let balancedPNG = try Data(contentsOf: balancedOutput)
+        precondition(weightedPNG != balancedPNG)
         let output = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".png")
         defer { try? FileManager.default.removeItem(at: output) }
         try await renderer.writePNG(art, size: size, to: output)
