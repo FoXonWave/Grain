@@ -6,6 +6,7 @@ struct GalleryCheck {
     @MainActor static func main() async throws {
         let presets = Wallpaper.presets
         precondition(Set(presets.map(\.name)).count == presets.count)
+        precondition(Wallpaper.presetGroups.last?.title == "groupDev")
         let developer = Wallpaper.presetGroups.first { $0.title == "groupDev" }!.items
         precondition(developer.count == 47 && developer.allSatisfy {
             $0.wallpaper.colors.count == 7 && $0.wallpaper.colors[0].usage == 80

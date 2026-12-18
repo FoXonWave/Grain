@@ -213,11 +213,11 @@ struct Wallpaper: Hashable, Codable, Sendable {
     static let presetGroups: [(title: String, items: [Preset])] = [
         ("groupColors", colorPresets),
         ("groupColorful", colorfulPresets),
-        ("groupDev", developerPresets),
         ("groupHolidays", holidayPresets),
         ("groupSeasons", seasonPresets),
         ("groupTime", timePresets),
-        ("groupPantone", pantonePresets)
+        ("groupPantone", pantonePresets),
+        ("groupDev", developerPresets)
     ]
 
     static let presets = presetGroups.flatMap(\.items)
