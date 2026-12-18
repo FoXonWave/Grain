@@ -8,6 +8,10 @@ struct GrainApp: App {
     @AppStorage("language") private var language = Language.en
     @AppStorage("appearance") private var appearance = Appearance.system
     @State private var updates = UpdateChecker()
+    @State private var hour = Calendar.current.component(.hour, from: Date())
+    @State private var clockSubscription: AnyCancellable?
+    @AppStorage("timeAuto") private var timeAuto = true
+    @AppStorage("timeShift") private var timeShift = 0
     @State private var desktop = DesktopWallpaper()
     @AppStorage("automatic") private var automatic = false
     @State private var wallpaper: Wallpaper = Studio.restore("wallpaperJSON", legacy: "currentWallpaper") ?? Wallpaper.presets[0].wallpaper
@@ -27,7 +31,7 @@ struct GrainApp: App {
     var body: some Scene {
         Window("Grain", id: "main") {
             MainView(desktop: desktop, automatic: $automatic, wallpaper: $wallpaper, favorites: $favorites,
-                     rotation: $rotation, selecting: $selecting, randomOrder: $randomOrder, onLock: $onLock, minutes: $minutes, source: source)
+                     rotation: $rotation, selecting: $selecting, randomOrder: $randomOrder, onLock: $onLock, minutes: $minutes, source: source, hour: hour)
                 .frame(minWidth: 900, minHeight: 680)
                 .environment(\.locale, Locale(identifier: language.rawValue))
                 .id(language)
@@ -45,6 +49,21 @@ struct GrainApp: App {
         .defaultSize(width: 1120, height: 750)
         .onChange(of: FavoriteSchedule.Options(enabled: rotation, onLock: onLock, minutes: minutes), initial: true) { _, options in
             schedule.configure(options, action: rotate)
+        }
+        .onChange(of: timePreset && timeAuto, initial: true) { _, enabled in
+            clockSubscription = nil
+            hour = Calendar.current.component(.hour, from: Date())
+            guard enabled else { return }
+            clockSubscription = Timer.publish(every: 10, on: .main, in: .common)
+                .autoconnect().sink { now in
+                    let current = Calendar.current.component(.hour, from: now)
+                    guard current != hour else { return }
+                    hour = current
+                    guard timePreset && timeAuto, let screen = NSScreen.main else { return }
+                    var next = wallpaper
+                    next.colors = Wallpaper.timeOfDay(hour: current + timeShift).colors
+                    applyScheduled(next, on: screen)
+                }
         }
         .onChange(of: wallpaper) { _, value in Studio.save(value, key: "wallpaperJSON") }
         .commands {
@@ -77,6 +96,10 @@ struct GrainApp: App {
         guard rotation, let screen = NSScreen.main,
               let next = Favorite.next(in: pool, after: wallpaper, random: randomOrder) else { return }
         timePreset = false
+        applyScheduled(next, on: screen)
+    }
+
+    private func applyScheduled(_ next: Wallpaper, on screen: NSScreen) {
         wallpaper = next
         desktop.fps = fps
         do {
@@ -95,9 +118,10 @@ struct GrainApp: App {
         Button(tr("hide")) {
             automatic = false
             rotation = false
+            if timeAuto { timePreset = false }
             desktop.stop(restoreSystemWallpaper: true)
         }
-        .disabled(!desktop.isPlaying && !desktop.isStarting && !rotation)
+        .disabled(!desktop.isPlaying && !desktop.isStarting && !rotation && !(timePreset && timeAuto))
     }
 }
 
@@ -250,6 +274,7 @@ private struct MainView: View {
     @Binding var onLock: Bool
     @Binding var minutes: Int
     let source: UUID
+    let hour: Int
     @AppStorage("generationMode") private var generation = 2
     @AppStorage("lightness1") private var light1 = 0.54
     @AppStorage("lightness2") private var light2 = 0.50
@@ -258,7 +283,6 @@ private struct MainView: View {
            (1...8192).contains(saved.width), (1...8192).contains(saved.height) { return saved }
         return PixelSize(width: 3840, height: 2160)
     }()
-    @State private var hour = Calendar.current.component(.hour, from: Date())
     @State private var clock = PreviewClock()
     @State private var naming = false
     @State private var name = ""
@@ -319,9 +343,6 @@ private struct MainView: View {
         }
         .onChange(of: animated) { status = "" }
         .onChange(of: effectiveHour, initial: true) { _, _ in syncTime() }
-        .onReceive(Timer.publish(every: 10, on: .main, in: .common).autoconnect()) { now in
-            hour = Calendar.current.component(.hour, from: now)
-        }
         .onChange(of: automatic, initial: true) { _, active in
             if active { apply() } else { desktop.stopAutomatic(source: source) }
         }
@@ -406,7 +427,9 @@ private struct MainView: View {
     }
 
     private func syncTime() {
-        if timePreset { wallpaper.colors = Wallpaper.timeOfDay(hour: effectiveHour).colors }
+        guard timePreset else { return }
+        let colors = Wallpaper.timeOfDay(hour: effectiveHour).colors
+        if wallpaper.colors != colors { wallpaper.colors = colors }
     }
 
     private var systemPreset: Wallpaper {
